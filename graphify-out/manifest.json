@@ -30,9 +30,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/com/soldercam/pro/MainActivity.kt": {
-    "mtime": 1795292090.7267609,
-    "seen": 1795292494.7901108,
-    "ast_hash": "3f8c023dee5060c99f4deb36b6727cfe",
+    "mtime": 1795887995.3935037,
+    "seen": 1795888598.5169647,
+    "ast_hash": "0e46eb11e091ed86650c44bb64b248fb",
     "semantic_hash": ""
   },
   "app/src/main/java/com/soldercam/pro/SolderCamApp.kt": {
@@ -330,9 +330,9 @@
     "semantic_hash": ""
   },
   "USER_VOICE_STYLE_GUIDE.md": {
-    "mtime": 1795280723.0015945,
-    "seen": 1795282964.542756,
-    "ast_hash": "f00924f929a997d3883625274b64705d",
+    "mtime": 1795890447.372122,
+    "seen": 1795890494.2597072,
+    "ast_hash": "1613502a2d19c2e13b42268e45f39567",
     "semantic_hash": ""
   },
   "melvin_src/after_back.png": {
@@ -6393,6 +6393,372 @@
     "mtime": 1795716080.7026174,
     "seen": 1795716487.826132,
     "ast_hash": "fcfb22e131d04f8e4c12c6f9cb0048ee",
+    "semantic_hash": ""
+  },
+  "scripts/analyze_lottery.py": {
+    "mtime": 1795780815.618027,
+    "seen": 1795780918.880709,
+    "ast_hash": "ba934e85f07a0f1575008cb4224be8a9",
+    "semantic_hash": ""
+  },
+  "scripts/harvest_batch2.py": {
+    "mtime": 1795780051.549518,
+    "seen": 1795780918.9120412,
+    "ast_hash": "bb6b0fe5255afc042273eb53824f3d3d",
+    "semantic_hash": ""
+  },
+  "scripts/harvest_batch3.py": {
+    "mtime": 1795780096.1886408,
+    "seen": 1795780918.9120412,
+    "ast_hash": "f6f5742954262244f6352234c2e3cef4",
+    "semantic_hash": ""
+  },
+  "scripts/harvest_batch4.py": {
+    "mtime": 1795780152.0760555,
+    "seen": 1795780918.9120412,
+    "ast_hash": "bdd4fc7f7102746fdabaacb2df8aaeab",
+    "semantic_hash": ""
+  },
+  "scripts/harvest_batch5.py": {
+    "mtime": 1795780306.0854607,
+    "seen": 1795780918.9120412,
+    "ast_hash": "4e3a7ac936c1f2ab37257dbd2a0f0eee",
+    "semantic_hash": ""
+  },
+  "scripts/harvest_visible.py": {
+    "mtime": 1795779978.2112796,
+    "seen": 1795780918.9120412,
+    "ast_hash": "39732b6616c6c66b2582d1c9bccd6d33",
+    "semantic_hash": ""
+  },
+  "scripts/test_15oct.py": {
+    "mtime": 1795780742.307797,
+    "seen": 1795780918.934027,
+    "ast_hash": "fdd7251fdffe0a6204cc18a90d27b706",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_01oct.png": {
+    "mtime": 1795780341.9923902,
+    "seen": 1795780919.342979,
+    "ast_hash": "1e448580dbd01a69c5969527f3b69c72",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_02nov.png": {
+    "mtime": 1795780066.8386862,
+    "seen": 1795780919.342979,
+    "ast_hash": "65f9212f272393e53c957f02e269acac",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_05nov.png": {
+    "mtime": 1795780002.4957302,
+    "seen": 1795780919.342979,
+    "ast_hash": "d366e27691cb99875f1319e5ffbf3fad",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_05oct.png": {
+    "mtime": 1795780337.3179283,
+    "seen": 1795780919.342979,
+    "ast_hash": "1772a9f793256f3f1511212155b50eec",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_08oct.png": {
+    "mtime": 1795780332.6348708,
+    "seen": 1795780919.342979,
+    "ast_hash": "7e9cd475db607974b6b367c77e1d30ed",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_09nov.png": {
+    "mtime": 1795779997.9234157,
+    "seen": 1795780919.342979,
+    "ast_hash": "a72a9bcbc5dfc4adfa1f5f0c94401162",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_12oct.png": {
+    "mtime": 1795780327.968014,
+    "seen": 1795780919.342979,
+    "ast_hash": "8bbfd13a76ff848de57d1d422723a367",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_13nov.png": {
+    "mtime": 1795779993.238886,
+    "seen": 1795780919.342979,
+    "ast_hash": "b09a26154e4d74db00f4698dea642343",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_15oct.png": {
+    "mtime": 1795780323.3715258,
+    "seen": 1795780919.342979,
+    "ast_hash": "29738a57a7ce13b94e81e2130f60e6b3",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_15oct_real.png": {
+    "mtime": 1795780761.6436307,
+    "seen": 1795780919.342979,
+    "ast_hash": "48df2ed67e7126cf6035b757b609ba86",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_16nov.png": {
+    "mtime": 1795779988.555851,
+    "seen": 1795780919.342979,
+    "ast_hash": "2ea30579fe0f424409c3c516a9657e6f",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_19oct.png": {
+    "mtime": 1795780318.7751012,
+    "seen": 1795780919.342979,
+    "ast_hash": "96b0c1aef0ff4663735c62b238cf5f62",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_23oct.png": {
+    "mtime": 1795780162.8344233,
+    "seen": 1795780919.342979,
+    "ast_hash": "779c4b0cf223f58dcbc087ba2cd31ef8",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_23oct_exact.png": {
+    "mtime": 1795780654.7661004,
+    "seen": 1795780919.342979,
+    "ast_hash": "fcf15c8e6dfede0df798fba73e5f9ea6",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_23oct_real.png": {
+    "mtime": 1795780534.1754618,
+    "seen": 1795780919.342979,
+    "ast_hash": "c789a4dc160488b2d39948cb5d382bc6",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_24sep.png": {
+    "mtime": 1795780351.2026708,
+    "seen": 1795780919.342979,
+    "ast_hash": "57c8089d80aaaebaab6d1d6cd2e8ae3a",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_26oct.png": {
+    "mtime": 1795780112.5420759,
+    "seen": 1795780919.342979,
+    "ast_hash": "2c853de9ec23435e03fa297c45b5ebe8",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_28sep.png": {
+    "mtime": 1795780346.5885034,
+    "seen": 1795780919.342979,
+    "ast_hash": "ccf2441a086cd82a8f60270dc68691e7",
+    "semantic_hash": ""
+  },
+  "screenshots/draws/draw_29oct.png": {
+    "mtime": 1795780107.762136,
+    "seen": 1795780919.342979,
+    "ast_hash": "1076d6eb043aae2ab0dd9cbcc1d864bc",
+    "semantic_hash": ""
+  },
+  "screenshots/list_page2.png": {
+    "mtime": 1795780071.3908956,
+    "seen": 1795780919.3489792,
+    "ast_hash": "fece85a65c18129cc47a5351117e170d",
+    "semantic_hash": ""
+  },
+  "screenshots/list_page3.png": {
+    "mtime": 1795780117.0338163,
+    "seen": 1795780919.3489792,
+    "ast_hash": "73666722bb61dd2b66bed241a389196f",
+    "semantic_hash": ""
+  },
+  "screenshots/list_page4.png": {
+    "mtime": 1795780171.922897,
+    "seen": 1795780919.3489792,
+    "ast_hash": "4ddd408e79e1d31e2ca83043f912b871",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_connected_initial.png": {
+    "mtime": 1795778586.3920543,
+    "seen": 1795780919.3699696,
+    "ast_hash": "5c9add55d9aafbf8af74035848f89be6",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_awake_check.png": {
+    "mtime": 1795779938.2694466,
+    "seen": 1795780919.4299402,
+    "ast_hash": "0b5cbed686b3c0d2c0745a1b02776afd",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_back_to_all_list.png": {
+    "mtime": 1795779865.2217782,
+    "seen": 1795780919.4299402,
+    "ast_hash": "db13b5ab979d0c5a796d27444a19a703",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_back_to_draw.png": {
+    "mtime": 1795779814.7206483,
+    "seen": 1795780919.4299402,
+    "ast_hash": "84e04b4dc939189dd84876954eb7bd5c",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_back_to_list.png": {
+    "mtime": 1795779822.5021868,
+    "seen": 1795780919.4299402,
+    "ast_hash": "c17e2c3fe0534f565e3e1dcf239eb81b",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_card1_clicked.png": {
+    "mtime": 1795779782.9808552,
+    "seen": 1795780919.4309406,
+    "ast_hash": "6e48081d00ddf648e485dbf09cbbb80b",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_combinations_modal.png": {
+    "mtime": 1795779799.3604808,
+    "seen": 1795780919.4309406,
+    "ast_hash": "b989093b1dc5783b1c8f37059f7caa85",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_current_list_pos.png": {
+    "mtime": 1795780040.0789776,
+    "seen": 1795780919.431942,
+    "ast_hash": "af4fe9bf4b680883e3050906e04ad538",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_current_where.png": {
+    "mtime": 1795780405.845307,
+    "seen": 1795780919.431942,
+    "ast_hash": "b7c8ed9248c0d18b2077904d0b349619",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_draw_19nov.png": {
+    "mtime": 1795779904.7602513,
+    "seen": 1795780919.4329383,
+    "ast_hash": "a2f9d4714c4802db8bbf0b78fce3048a",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_draw_19nov_ok.png": {
+    "mtime": 1795779954.5947855,
+    "seen": 1795780919.4329383,
+    "ast_hash": "f60d645a65213fd9e94fd5c00b079be4",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_draw_23nov.png": {
+    "mtime": 1795779850.5909326,
+    "seen": 1795780919.4329383,
+    "ast_hash": "3d9246b5ba97e9b4996fcea7f2ac1782",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_expanded_clean.png": {
+    "mtime": 1795780506.1346722,
+    "seen": 1795780919.4329383,
+    "ast_hash": "306b78c536ae29cba5015dced1b3ef53",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_expanded_more.png": {
+    "mtime": 1795780246.5889745,
+    "seen": 1795780919.4329383,
+    "ast_hash": "ddca676c53f7177231bd0ee8f813288e",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_fortunata_26nov.png": {
+    "mtime": 1795779747.959589,
+    "seen": 1795780919.4339364,
+    "ast_hash": "a2f9d4714c4802db8bbf0b78fce3048a",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_list_test.png": {
+    "mtime": 1795780453.6141267,
+    "seen": 1795780919.4339364,
+    "ast_hash": "986b1998b6841f03c89f1ed756f86d97",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_now.png": {
+    "mtime": 1795780476.838302,
+    "seen": 1795780919.4349349,
+    "ast_hash": "10a980e0c816b0c3c497eaf22d7387d9",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_now2.png": {
+    "mtime": 1795780588.6942549,
+    "seen": 1795780919.4349349,
+    "ast_hash": "32279b3fc0d7854e0ae1b8d02afd7bce",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_now3.png": {
+    "mtime": 1795780620.2548566,
+    "seen": 1795780919.4349349,
+    "ast_hash": "3bbdf8fd56c63668c925f6d85651df4b",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_ozon_initial.png": {
+    "mtime": 1795779724.7283323,
+    "seen": 1795780919.4349349,
+    "ast_hash": "04fb785f2d3dd6181a6620fa7c9010c4",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_reenter_all.png": {
+    "mtime": 1795780209.6153572,
+    "seen": 1795780919.4349349,
+    "ast_hash": "4dbce303aee18428b06a2952c55eeb3e",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_scroll_mid.png": {
+    "mtime": 1795780695.5616956,
+    "seen": 1795780919.4359343,
+    "ast_hash": "58f7b93086c80b5df7fef045605c543b",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_scroll_page2.png": {
+    "mtime": 1795780225.689528,
+    "seen": 1795780919.4359343,
+    "ast_hash": "d35875538b92cbddbc3bf7539f3182c1",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_scroll_page3.png": {
+    "mtime": 1795780280.3636012,
+    "seen": 1795780919.4359343,
+    "ast_hash": "ef0f21b2a9ab3d3cef07b4e0b4e42e62",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_show_more_fortunata.png": {
+    "mtime": 1795779833.6757839,
+    "seen": 1795780919.4359343,
+    "ast_hash": "dfd39e25f3a993fcf36c2178a0e5273c",
+    "semantic_hash": ""
+  },
+  "screenshots/nord_n10_wake.png": {
+    "mtime": 1795779767.495196,
+    "seen": 1795780919.4379332,
+    "ast_hash": "04fb785f2d3dd6181a6620fa7c9010c4",
+    "semantic_hash": ""
+  },
+  "scripts/lotto_engine.py": {
+    "mtime": 1795781052.6643584,
+    "seen": 1795781106.8517902,
+    "ast_hash": "8e8a14ddb582a35119df551c98dfe1b4",
+    "semantic_hash": ""
+  },
+  "screenshots/miracast_receiver_screen.png": {
+    "mtime": 1795802604.665452,
+    "seen": 1795887009.9440448,
+    "ast_hash": "61871fe315f457b8c66a2ad41651ff4b",
+    "semantic_hash": ""
+  },
+  "screenshots/player_activity_screen.png": {
+    "mtime": 1795802797.9373846,
+    "seen": 1795887010.050181,
+    "ast_hash": "a6ce69185126d026572c7779804140d8",
+    "semantic_hash": ""
+  },
+  "screenshots/projector_current_state.png": {
+    "mtime": 1795802565.775502,
+    "seen": 1795887010.050181,
+    "ast_hash": "928d6eae38511f794173a3eadd601a6c",
+    "semantic_hash": ""
+  },
+  "screenshots/screen_now.png": {
+    "mtime": 1795802821.0780509,
+    "seen": 1795887010.1174939,
+    "ast_hash": "778e1b00ad83fbdeffed7dc87b4d9242",
+    "semantic_hash": ""
+  },
+  "screenshots/soldercam_torch_and_mouse_ui.png": {
+    "mtime": 1795888544.929898,
+    "seen": 1795888599.5321999,
+    "ast_hash": "c834ea5e46b2d742b9bddfb9c8562835",
     "semantic_hash": ""
   }
 }

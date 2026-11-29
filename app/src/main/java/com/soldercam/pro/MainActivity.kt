@@ -7,12 +7,17 @@ import android.content.pm.PackageManager
 import android.graphics.ImageFormat
 import android.graphics.SurfaceTexture
 import android.hardware.camera2.*
+import android.hardware.input.InputManager
 import android.media.ImageReader
 import android.media.MediaRecorder
 import android.os.*
 import android.util.Log
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.Surface
 import android.view.TextureView
+import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
@@ -21,13 +26,15 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.Executors
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), InputManager.InputDeviceListener {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var cameraManager: CameraManager
+    private lateinit var inputManager: InputManager
     private var cameraDevice: CameraDevice? = null
     private var captureSession: CameraCaptureSession? = null
     private lateinit var previewRequestBuilder: CaptureRequest.Builder
+    private var recordRequestBuilder: CaptureRequest.Builder? = null
 
     private var backgroundThread: HandlerThread? = null
     private var backgroundHandler: Handler? = null
@@ -35,12 +42,15 @@ class MainActivity : AppCompatActivity() {
     private var mainCameraId: String = "0"
     private var cameraCharacteristics: CameraCharacteristics? = null
     private var minFocusDistance: Float = 10.0f
+    private var hasFlash = false
+    private var isTorchOn = false
     private var isRecording = false
     private var mediaRecorder: MediaRecorder? = null
     private var rawImageReader: ImageReader? = null
 
     private var isRawSensorMode = true
     private var isAeAwbLocked = false
+    private var mouseConnected = false
     private val ioExecutor = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,7 +59,9 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         cameraManager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
+        inputManager = getSystemService(Context.INPUT_SERVICE) as InputManager
         setupListeners()
+        setupMouseIntegration()
     }
 
     private fun setupListeners() {
@@ -59,14 +71,19 @@ class MainActivity : AppCompatActivity() {
             updateManualFocus(value)
         }
 
+        // Подсветка / Фонарик (Torch)
+        binding.btnTorch.setOnClickListener {
+            toggleTorch()
+        }
+
         // Кнопка включения/выключения чистого сенсора (без шумодава и шарпенинга)
         binding.btnRawProcessing.setOnClickListener {
             isRawSensorMode = !isRawSensorMode
             if (isRawSensorMode) {
-                binding.btnRawProcessing.text = "Чистый сенсор: ВКЛ"
+                binding.btnRawProcessing.text = "RAW сенсор: ВКЛ"
                 binding.btnRawProcessing.setTextColor(getColor(R.color.neon_green))
             } else {
-                binding.btnRawProcessing.text = "Сток обработка"
+                binding.btnRawProcessing.text = "Сток"
                 binding.btnRawProcessing.setTextColor(getColor(R.color.white))
             }
             applySensorSettings()
@@ -74,15 +91,7 @@ class MainActivity : AppCompatActivity() {
 
         // Блокировка экспозиции и баланса белого (припой не меняет цвет)
         binding.btnLockExposure.setOnClickListener {
-            isAeAwbLocked = !isAeAwbLocked
-            if (isAeAwbLocked) {
-                binding.btnLockExposure.text = "AE/AWB: ЗАБЛОКИРОВАНО"
-                binding.btnLockExposure.setTextColor(getColor(R.color.neon_green))
-            } else {
-                binding.btnLockExposure.text = "AE/AWB: АВТО"
-                binding.btnLockExposure.setTextColor(getColor(R.color.white))
-            }
-            applyExposureLock()
+            toggleAeAwbLock()
         }
 
         // Съемка несжатого RAW DNG кадра для макро-инспекции
@@ -90,8 +99,8 @@ class MainActivity : AppCompatActivity() {
             captureRawDng()
         }
 
-        // Диагностика аккумулятора OnePlus Nord N10 5G
-                binding.btnBatteryDiag.setOnLongClickListener {
+        // Диагностика аккумулятора OnePlus Nord N10 5G (долгое удержание — сервисное меню Termux)
+        binding.btnBatteryDiag.setOnLongClickListener {
             ClusterNodeManager.showCleanTermuxDialog(this)
             true
         }
@@ -105,14 +114,190 @@ class MainActivity : AppCompatActivity() {
             startActivity(android.content.Intent(this, BugTrackerActivity::class.java))
         }
 
-        // Запись видео 60 Mbps
+        // Запись видео 30 Mbps
         binding.fabRecord.setOnClickListener {
-            if (isRecording) {
-                stopRecording()
+            toggleRecording()
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            binding.btnTorch.tooltipText = "Вкл/Выкл подсветку (или ПКМ на экране)"
+            binding.btnRawProcessing.tooltipText = "Отключить шумодав и шарпенинг ISP"
+            binding.btnLockExposure.tooltipText = "Зафиксировать экспозицию и баланс белого (или бок. кнопка Вперёд)"
+            binding.btnCaptureDng.tooltipText = "Сделать несжатый снимок RAW DNG (или СКМ на экране)"
+            binding.fabRecord.tooltipText = "Старт/Стоп записи видео (или бок. кнопка Назад)"
+            binding.btnBatteryDiag.tooltipText = "Тест АКБ · Удерживайте для сервисного меню Termux"
+        }
+    }
+
+    private fun toggleTorch() {
+        if (!hasFlash) {
+            Toast.makeText(this, "Вспышка недоступна на текущем модуле камеры", Toast.LENGTH_SHORT).show()
+            return
+        }
+        isTorchOn = !isTorchOn
+        updateTorchButtonUi()
+        applyTorchState()
+    }
+
+    private fun updateTorchButtonUi() {
+        runOnUiThread {
+            if (isTorchOn) {
+                binding.btnTorch.text = "Свет: ВКЛ"
+                binding.btnTorch.setTextColor(0xFFFFB74D.toInt())
             } else {
-                startRecording()
+                binding.btnTorch.text = "Свет: ВЫКЛ"
+                binding.btnTorch.setTextColor(getColor(R.color.white))
             }
         }
+    }
+
+    private fun toggleAeAwbLock() {
+        isAeAwbLocked = !isAeAwbLocked
+        runOnUiThread {
+            if (isAeAwbLocked) {
+                binding.btnLockExposure.text = "AE/AWB: ЛОК"
+                binding.btnLockExposure.setTextColor(getColor(R.color.neon_green))
+            } else {
+                binding.btnLockExposure.text = "AE/AWB: АВТО"
+                binding.btnLockExposure.setTextColor(getColor(R.color.white))
+            }
+        }
+        applyExposureLock()
+    }
+
+    private fun toggleRecording() {
+        if (isRecording) {
+            stopRecording()
+        } else {
+            startRecording()
+        }
+    }
+
+    // --- Интеграция USB/Bluetooth мыши (Plug-and-Play) ---
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setupMouseIntegration() {
+        // Колесо мыши и доп. кнопки прямо на области видоискателя (без тряски телефона руками)
+        binding.textureView.setOnGenericMotionListener { _, event ->
+            handleMouseGenericMotion(event)
+        }
+
+        // Отслеживание нажатий кнопок мыши (ПКМ / СКМ / Боковые)
+        binding.textureView.setOnTouchListener { _, event ->
+            if (event.isFromSource(InputDevice.SOURCE_MOUSE)) {
+                if (event.actionMasked == MotionEvent.ACTION_DOWN || event.actionMasked == MotionEvent.ACTION_BUTTON_PRESS) {
+                    return@setOnTouchListener handleMouseButtonPress(event.buttonState)
+                }
+            }
+            false
+        }
+
+        refreshMousePresence(showToast = false)
+    }
+
+    private fun handleMouseGenericMotion(event: MotionEvent): Boolean {
+        if (!event.isFromSource(InputDevice.SOURCE_MOUSE)) return false
+        when (event.actionMasked) {
+            MotionEvent.ACTION_SCROLL -> {
+                val vScroll = event.getAxisValue(MotionEvent.AXIS_VSCROLL)
+                if (vScroll != 0f) {
+                    adjustFocusByWheel(vScroll)
+                    return true
+                }
+            }
+            MotionEvent.ACTION_BUTTON_PRESS -> {
+                return handleMouseButtonPress(event.actionButton)
+            }
+        }
+        return false
+    }
+
+    private fun handleMouseButtonPress(buttonMask: Int): Boolean {
+        return when {
+            (buttonMask and MotionEvent.BUTTON_SECONDARY) != 0 -> {
+                toggleTorch()
+                true
+            }
+            (buttonMask and MotionEvent.BUTTON_TERTIARY) != 0 -> {
+                captureRawDng()
+                true
+            }
+            (buttonMask and MotionEvent.BUTTON_FORWARD) != 0 -> {
+                toggleAeAwbLock()
+                true
+            }
+            (buttonMask and MotionEvent.BUTTON_BACK) != 0 -> {
+                toggleRecording()
+                true
+            }
+            else -> false
+        }
+    }
+
+    private fun adjustFocusByWheel(vScroll: Float) {
+        val slider = binding.sliderFocus
+        val step = 0.15f
+        val newValue = (slider.value + (if (vScroll > 0f) step else -step))
+            .coerceIn(slider.valueFrom, slider.valueTo)
+        val snapped = (Math.round(newValue / 0.05f) * 0.05f).coerceIn(slider.valueFrom, slider.valueTo)
+        if (snapped != slider.value) {
+            slider.value = snapped
+        }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // Некоторые USB/BT мыши шлют KEYCODE_BACK при нажатии ПКМ или боковой кнопки "Назад"
+        if (event.isFromSource(InputDevice.SOURCE_MOUSE)) {
+            if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    toggleTorch()
+                }
+                return true
+            }
+            if (event.keyCode == KeyEvent.KEYCODE_FORWARD) {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    toggleAeAwbLock()
+                }
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun hasConnectedMouse(): Boolean {
+        return inputManager.inputDeviceIds.any { id ->
+            val dev = inputManager.getInputDevice(id) ?: return@any false
+            dev.supportsSource(InputDevice.SOURCE_MOUSE) && !dev.isVirtual
+        }
+    }
+
+    private fun refreshMousePresence(showToast: Boolean) {
+        val connected = hasConnectedMouse()
+        val changed = connected != mouseConnected
+        mouseConnected = connected
+        runOnUiThread {
+            binding.tvMouseStatus.visibility = if (connected) View.VISIBLE else View.GONE
+            if (showToast && changed) {
+                val msg = if (connected) {
+                    "Мышь подключена: Колесо=Фокус, ПКМ=Свет, СКМ=DNG"
+                } else {
+                    "Мышь отключена"
+                }
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    override fun onInputDeviceAdded(deviceId: Int) {
+        refreshMousePresence(showToast = true)
+    }
+
+    override fun onInputDeviceRemoved(deviceId: Int) {
+        refreshMousePresence(showToast = true)
+    }
+
+    override fun onInputDeviceChanged(deviceId: Int) {
+        refreshMousePresence(showToast = false)
     }
 
     private fun startBackgroundThread() {
@@ -171,6 +356,7 @@ class MainActivity : AppCompatActivity() {
                     mainCameraId = id
                     cameraCharacteristics = chars
                     minFocusDistance = chars.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 10.0f
+                    hasFlash = chars.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
 
                     setupRawReader(chars)
 
@@ -235,11 +421,11 @@ class MainActivity : AppCompatActivity() {
         val previewSurface = Surface(texture)
 
         try {
+            recordRequestBuilder = null
             previewRequestBuilder = cameraDevice!!.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW)
             previewRequestBuilder.addTarget(previewSurface)
 
-            applySensorSettings()
-            updateManualFocus(binding.sliderFocus.value)
+            applyCommonRequestParams(previewRequestBuilder)
 
             val surfaces = mutableListOf(previewSurface)
             rawImageReader?.surface?.let { surfaces.add(it) }
@@ -249,7 +435,7 @@ class MainActivity : AppCompatActivity() {
                 object : CameraCaptureSession.StateCallback() {
                     override fun onConfigured(session: CameraCaptureSession) {
                         captureSession = session
-                        captureSession?.setRepeatingRequest(previewRequestBuilder.build(), null, backgroundHandler)
+                        applyRepeating()
                     }
 
                     override fun onConfigureFailed(session: CameraCaptureSession) {
@@ -263,42 +449,84 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun applyCommonRequestParams(builder: CaptureRequest.Builder) {
+        if (isRawSensorMode) {
+            builder.set(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_OFF)
+            builder.set(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_OFF)
+            builder.set(CaptureRequest.TONEMAP_MODE, CaptureRequest.TONEMAP_MODE_FAST)
+        } else {
+            builder.set(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY)
+            builder.set(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_HIGH_QUALITY)
+        }
+        builder.set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
+        builder.set(CaptureRequest.LENS_FOCUS_DISTANCE, binding.sliderFocus.value)
+        builder.set(CaptureRequest.CONTROL_AE_LOCK, isAeAwbLocked)
+        builder.set(CaptureRequest.CONTROL_AWB_LOCK, isAeAwbLocked)
+        if (hasFlash) {
+            builder.set(
+                CaptureRequest.FLASH_MODE,
+                if (isTorchOn) CaptureRequest.FLASH_MODE_TORCH else CaptureRequest.FLASH_MODE_OFF
+            )
+        }
+    }
+
+    private fun activeBuilder(): CaptureRequest.Builder? {
+        return if (isRecording && recordRequestBuilder != null) {
+            recordRequestBuilder
+        } else if (::previewRequestBuilder.isInitialized) {
+            previewRequestBuilder
+        } else {
+            null
+        }
+    }
+
     private fun applySensorSettings() {
-        if (!::previewRequestBuilder.isInitialized) return
+        val builder = activeBuilder() ?: return
         if (isRawSensorMode) {
             // Отключаем размытие/шумодав ISP процессора Qualcomm
-            previewRequestBuilder.set(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_OFF)
+            builder.set(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_OFF)
             // Отключаем ореолы искусственного шарпенинга
-            previewRequestBuilder.set(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_OFF)
+            builder.set(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_OFF)
             // Ровная тональная кривая (без клиппинга бликов от припоя)
-            previewRequestBuilder.set(CaptureRequest.TONEMAP_MODE, CaptureRequest.TONEMAP_MODE_FAST)
+            builder.set(CaptureRequest.TONEMAP_MODE, CaptureRequest.TONEMAP_MODE_FAST)
         } else {
-            previewRequestBuilder.set(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY)
-            previewRequestBuilder.set(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_HIGH_QUALITY)
+            builder.set(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY)
+            builder.set(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_HIGH_QUALITY)
         }
         applyRepeating()
     }
 
     private fun updateManualFocus(focusDistance: Float) {
-        if (!::previewRequestBuilder.isInitialized) return
-        previewRequestBuilder.set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
-        previewRequestBuilder.set(CaptureRequest.LENS_FOCUS_DISTANCE, focusDistance)
+        val builder = activeBuilder() ?: return
+        builder.set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
+        builder.set(CaptureRequest.LENS_FOCUS_DISTANCE, focusDistance)
         applyRepeating()
     }
 
     private fun applyExposureLock() {
-        if (!::previewRequestBuilder.isInitialized) return
-        previewRequestBuilder.set(CaptureRequest.CONTROL_AE_LOCK, isAeAwbLocked)
-        previewRequestBuilder.set(CaptureRequest.CONTROL_AWB_LOCK, isAeAwbLocked)
+        val builder = activeBuilder() ?: return
+        builder.set(CaptureRequest.CONTROL_AE_LOCK, isAeAwbLocked)
+        builder.set(CaptureRequest.CONTROL_AWB_LOCK, isAeAwbLocked)
         applyRepeating()
+    }
+
+    private fun applyTorchState() {
+        val builder = activeBuilder() ?: return
+        if (hasFlash) {
+            builder.set(
+                CaptureRequest.FLASH_MODE,
+                if (isTorchOn) CaptureRequest.FLASH_MODE_TORCH else CaptureRequest.FLASH_MODE_OFF
+            )
+            applyRepeating()
+        }
     }
 
     private fun applyRepeating() {
         val session = captureSession ?: return
-        if (!::previewRequestBuilder.isInitialized) return
+        val builder = activeBuilder() ?: return
         try {
-            session.setRepeatingRequest(previewRequestBuilder.build(), null, backgroundHandler)
-            BugTracker.currentCameraInfo = "OV64B активна | Фокус: ${String.format("%.2f", binding.sliderFocus.value)} dpt | Сенсор: $isRawSensorMode | AE/AWB Lock: $isAeAwbLocked"
+            session.setRepeatingRequest(builder.build(), null, backgroundHandler)
+            BugTracker.currentCameraInfo = "OV64B активна | Фокус: ${String.format("%.2f", binding.sliderFocus.value)} dpt | Свет: $isTorchOn | Сенсор: $isRawSensorMode | AE/AWB Lock: $isAeAwbLocked"
         } catch (e: Exception) {
             Log.e("SolderCam", "Ошибка обновления запроса", e)
         }
@@ -399,7 +627,9 @@ class MainActivity : AppCompatActivity() {
                                 addTarget(previewSurface)
                                 addTarget(recorderSurface)
                                 set(CaptureRequest.CONTROL_MODE, CameraMetadata.CONTROL_MODE_AUTO)
+                                applyCommonRequestParams(this)
                             }
+                            recordRequestBuilder = recordRequest
                             recordRequest?.let { session.setRepeatingRequest(it.build(), null, backgroundHandler) }
                             mediaRecorder?.start()
                             isRecording = true
@@ -456,6 +686,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        inputManager.registerInputDeviceListener(this, null)
+        refreshMousePresence(showToast = false)
         startBackgroundThread()
         if (binding.textureView.isAvailable) {
             openCamera()
@@ -465,9 +697,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        inputManager.unregisterInputDeviceListener(this)
+        if (isTorchOn) {
+            isTorchOn = false
+            updateTorchButtonUi()
+        }
         if (isRecording) {
             stopRecording()
         }
+        recordRequestBuilder = null
         captureSession?.close()
         captureSession = null
         cameraDevice?.close()

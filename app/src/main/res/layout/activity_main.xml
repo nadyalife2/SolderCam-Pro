@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#000000">
@@ -10,17 +11,17 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Левая панель: Ручной микрофокус -->
+    <!-- Левая панель: Ручной микрофокус (с отступом от левого края для защиты от жеста Назад) -->
     <LinearLayout
         android:id="@+id/layoutFocusPanel"
-        android:layout_width="72dp"
+        android:layout_width="76dp"
         android:layout_height="match_parent"
         android:background="#88000000"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:gravity="center"
         android:orientation="vertical"
         android:padding="8dp"
-        android:clipChildren="false"
-        android:clipToPadding="false"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -29,100 +30,117 @@
             android:id="@+id/tvFocusLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
             android:text="MF: 0.0"
+            android:textAlignment="center"
             android:textColor="#00E676"
             android:textSize="11sp"
             android:textStyle="bold" />
 
-        <com.google.android.material.slider.Slider
-            android:id="@+id/sliderFocus"
-            android:layout_width="220dp"
-            android:layout_height="wrap_content"
-            android:layout_marginVertical="16dp"
-            android:rotation="270"
-            android:stepSize="0.05"
-            android:value="0.0"
-            android:valueFrom="0.0"
-            android:valueTo="10.0"
-            app:thumbColor="#00E676"
-            app:trackColorActive="#00E676"
-            app:trackColorInactive="#55FFFFFF" />
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <com.google.android.material.slider.Slider
+                android:id="@+id/sliderFocus"
+                android:layout_width="190dp"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:rotation="270"
+                android:stepSize="0.05"
+                android:value="0.0"
+                android:valueFrom="0.0"
+                android:valueTo="10.0"
+                app:thumbColor="#00E676"
+                app:trackColorActive="#00E676"
+                app:trackColorInactive="#55FFFFFF" />
+        </FrameLayout>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:text="ФОКУС"
             android:textColor="#FFFFFF"
-            android:textSize="10sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 
-    <!-- Верхняя панель управления сенсором -->
-    <LinearLayout
-        android:id="@+id/layoutTopBar"
-        android:layout_width="wrap_content"
+    <!-- Верхняя панель настроек сенсора и диагностики (48dp, с прокруткой на узких экранах) -->
+    <HorizontalScrollView
+        android:id="@+id/scrollTopBar"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:background="#99000000"
-        android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="6dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
+        android:layout_marginHorizontal="8dp"
+        android:layout_marginTop="8dp"
+        android:scrollbars="none"
+        app:layout_constraintEnd_toStartOf="@id/layoutRightBar"
+        app:layout_constraintStart_toEndOf="@id/layoutFocusPanel"
         app:layout_constraintTop_toTopOf="parent">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnRawProcessing"
-            style="@style/Widget.Material3.Button.TonalButton"
+        <LinearLayout
+            android:id="@+id/layoutTopBar"
             android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:text="Чистый сенсор: ВКЛ"
-            android:textColor="#00E676"
-            android:textSize="11sp" />
+            android:layout_height="wrap_content"
+            android:background="#99000000"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnLockExposure"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:layout_marginStart="8dp"
-            android:text="AE/AWB: АВТО"
-            android:textColor="#FFFFFF"
-            android:textSize="11sp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRawProcessing"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:minHeight="48dp"
+                android:paddingHorizontal="12dp"
+                android:text="RAW сенсор: ВКЛ"
+                android:textColor="#00E676"
+                android:textSize="11sp" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCaptureDng"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:layout_marginStart="8dp"
-            android:text="RAW DNG Фото"
-            android:textSize="11sp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnLockExposure"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="6dp"
+                android:minHeight="48dp"
+                android:paddingHorizontal="12dp"
+                android:text="AE/AWB: АВТО"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnBatteryDiag"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:layout_marginStart="8dp"
-            android:text="⚡ Тест АКБ"
-            android:textColor="#FFB74D"
-            android:textSize="11sp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBatteryDiag"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="6dp"
+                android:minHeight="48dp"
+                android:paddingHorizontal="12dp"
+                android:text="⚡ АКБ (меню)"
+                android:textColor="#FFB74D"
+                android:textSize="11sp" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnBugTracker"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:layout_marginStart="8dp"
-            android:text="🐞 Баги/Лог"
-            android:textColor="#EF5350"
-            android:textSize="11sp" />
-    </LinearLayout>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBugTracker"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="6dp"
+                android:minHeight="48dp"
+                android:paddingHorizontal="12dp"
+                android:text="🐞 Баги"
+                android:textColor="#EF5350"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </HorizontalScrollView>
 
-    <!-- Правая панель: Спуск / Запись видео 60 Mbps -->
+    <!-- Правая оперативная панель под большой палец: Подсветка, Запись, Фото DNG -->
     <LinearLayout
         android:id="@+id/layoutRightBar"
-        android:layout_width="84dp"
+        android:layout_width="104dp"
         android:layout_height="match_parent"
         android:background="#88000000"
         android:gravity="center"
@@ -131,6 +149,18 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTorch"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginBottom="14dp"
+            android:minHeight="48dp"
+            android:paddingHorizontal="4dp"
+            android:text="Свет: ВЫКЛ"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp" />
 
         <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/fabRecord"
@@ -145,11 +175,39 @@
             android:id="@+id/tvStatus"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="СТОП\n60 Mbps"
+            android:layout_marginTop="6dp"
+            android:text="СТОП\n30 Mbps"
             android:textAlignment="center"
             android:textColor="#FFFFFF"
-            android:textSize="10sp" />
+            android:textSize="11sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCaptureDng"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="14dp"
+            android:minHeight="48dp"
+            android:paddingHorizontal="4dp"
+            android:text="Фото DNG"
+            android:textSize="11sp" />
     </LinearLayout>
+
+    <!-- Индикатор подключенной USB/BT мыши -->
+    <TextView
+        android:id="@+id/tvMouseStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:background="#B3000000"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="5dp"
+        android:text="Мышь: Колесо — Фокус · ПКМ — Свет · СКМ — DNG · Бок. — REC/AE"
+        android:textColor="#00E676"
+        android:textSize="11sp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/layoutRightBar"
+        app:layout_constraintStart_toEndOf="@id/layoutFocusPanel" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
