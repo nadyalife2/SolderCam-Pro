@@ -30,9 +30,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/com/soldercam/pro/MainActivity.kt": {
-    "mtime": 1795887995.3935037,
-    "seen": 1795888598.5169647,
-    "ast_hash": "0e46eb11e091ed86650c44bb64b248fb",
+    "mtime": 1796038306.1317675,
+    "seen": 1796041655.7260804,
+    "ast_hash": "f14e5100043e466841f1b97c01eb213b",
     "semantic_hash": ""
   },
   "app/src/main/java/com/soldercam/pro/SolderCamApp.kt": {
@@ -3534,9 +3534,9 @@
     "semantic_hash": ""
   },
   "scripts/omni_fast_router_v4_9.py": {
-    "mtime": 1795430097.15725,
-    "seen": 1795430301.970054,
-    "ast_hash": "81defe7af7b8b0efab8044c4616993d8",
+    "mtime": 1796028728.0057104,
+    "seen": 1796029033.6385455,
+    "ast_hash": "1dfe57224d8a0b4ac2251b5b23f13e05",
     "semantic_hash": ""
   },
   "scripts/test_fast_router.py": {
@@ -4404,9 +4404,9 @@
     "semantic_hash": ""
   },
   "start_router.sh": {
-    "mtime": 1795340516.044178,
-    "seen": 1795344312.2545078,
-    "ast_hash": "03f0a07c940e1f3f592d7440c32938eb",
+    "mtime": 1796035960.164189,
+    "seen": 1796041655.890443,
+    "ast_hash": "45442fc5ec06a5ed7f01ba1cc6444d9e",
     "semantic_hash": ""
   },
   "ARTICLES/46_PROJECT_ARGUS_ANATOMY_VS_TRIAD_OMNI_WIFI_SPLIT_FALLACY.md": {
@@ -4566,9 +4566,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/com/soldercam/pro/ClusterNodeManager.kt": {
-    "mtime": 1795289996.9695818,
-    "seen": 1795292494.7901108,
-    "ast_hash": "9edb82de3ee8e933624ba322f3e7fa98",
+    "mtime": 1796038274.5637088,
+    "seen": 1796041655.7260804,
+    "ast_hash": "e3ad4b2fffa2f04e9c5c4b60fc46afa7",
     "semantic_hash": ""
   },
   "scripts/clean_termux_pristine.sh": {
@@ -4770,9 +4770,9 @@
     "semantic_hash": ""
   },
   "omni_env.sh": {
-    "mtime": 1795293926.7691379,
-    "seen": 1795297783.6282527,
-    "ast_hash": "48f6f342a943fd2278de4f13307291c1",
+    "mtime": 1796030605.917723,
+    "seen": 1796030645.639201,
+    "ast_hash": "64ba1c47eabd929152b4400323560de6",
     "semantic_hash": ""
   },
   "screenshots/mi10t_cluster_all_online.png": {
@@ -5436,9 +5436,9 @@
     "semantic_hash": ""
   },
   "start_omni_node1.sh": {
-    "mtime": 1795344202.046775,
-    "seen": 1795344312.2525039,
-    "ast_hash": "1eb64997752d6ed7a20e0612fbdca415",
+    "mtime": 1796032226.4818122,
+    "seen": 1796041655.8894439,
+    "ast_hash": "55891a03e937197d2856342c96ed5576",
     "semantic_hash": ""
   },
   "test_node2_live.py": {
@@ -6759,6 +6759,138 @@
     "mtime": 1795888544.929898,
     "seen": 1795888599.5321999,
     "ast_hash": "c834ea5e46b2d742b9bddfb9c8562835",
+    "semantic_hash": ""
+  },
+  "dump_full_dataflash.py": {
+    "mtime": 1795991626.6445234,
+    "seen": 1796029033.532875,
+    "ast_hash": "aa63de7d996903e14ae5ef0c9e505756",
+    "semantic_hash": ""
+  },
+  "read_after_mod.ps1": {
+    "mtime": 1795993525.8091457,
+    "seen": 1796029033.575183,
+    "ast_hash": "c7ddc2ec4dfce182cedf9e17c9ee3ee5",
+    "semantic_hash": ""
+  },
+  "ARTICLES/49_DUO_OMNI_TWO_PHONE_OPTIMIZATION_MI10T_AND_REDMI_NOTE4.md": {
+    "mtime": 1796028892.4406452,
+    "seen": 1796029033.741364,
+    "ast_hash": "c6f6097139f118a1085dff37a577084a",
+    "semantic_hash": ""
+  },
+  "BLP815_BMS_REVERSE_ENGINEERING_REPORT.md": {
+    "mtime": 1795991655.2096236,
+    "seen": 1796029033.7423635,
+    "ast_hash": "0e55cbbe52d5d2f91b42aaef50433009",
+    "semantic_hash": ""
+  },
+  "screenshots/device_status_check.png": {
+    "mtime": 1796028226.507627,
+    "seen": 1796029034.0310607,
+    "ast_hash": "450b93ca10a7deb7ef83c6038931ccb0",
+    "semantic_hash": ""
+  },
+  "screenshots/duo_cluster_test.png": {
+    "mtime": 1796028866.6620378,
+    "seen": 1796029034.0426183,
+    "ast_hash": "801b86411edd15e5b48728c7bab32b20",
+    "semantic_hash": ""
+  },
+  "scripts/bashrc_rn4.sh": {
+    "mtime": 1796038104.9282038,
+    "seen": 1796041655.8180714,
+    "ast_hash": "3e511b0ff402bd9e1857f3f3fe602f8e",
+    "semantic_hash": ""
+  },
+  "scripts/install_duo_rn4.sh": {
+    "mtime": 1796035885.2377932,
+    "seen": 1796041655.858925,
+    "ast_hash": "f797a0426ad6df4b72f03d1fa452bcad",
+    "semantic_hash": ""
+  },
+  "scripts/restart_router_rn4.sh": {
+    "mtime": 1796035904.9812047,
+    "seen": 1796041655.8729155,
+    "ast_hash": "a390b64243da7b948d3b6e5b4680b951",
+    "semantic_hash": ""
+  },
+  "scripts/start_brain_mi10t.sh": {
+    "mtime": 1796039938.8731863,
+    "seen": 1796041655.8749151,
+    "ast_hash": "91282db3b355a0715c16468ff878a753",
+    "semantic_hash": ""
+  },
+  "scripts/start_router_rn4.sh": {
+    "mtime": 1796037799.8219323,
+    "seen": 1796041655.8779137,
+    "ast_hash": "b25c8e5ca9861f4012bb80e1a57a5d2e",
+    "semantic_hash": ""
+  },
+  "scripts/unlock_helio_x20.sh": {
+    "mtime": 1796037766.0112786,
+    "seen": 1796041655.8849077,
+    "ast_hash": "4c96e44fa7c616756e4431584a4866ed",
+    "semantic_hash": ""
+  },
+  "screenshots/flash_step_initial.png": {
+    "mtime": 1796032163.2537687,
+    "seen": 1796041656.237019,
+    "ast_hash": "50f0ba4d18b0c655d6bf5156dcee7b93",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_before_deployment.png": {
+    "mtime": 1796035763.5982687,
+    "seen": 1796041656.2529588,
+    "ast_hash": "dbd47ac27471c2a6286660b94c7957b1",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_duo_deployed.png": {
+    "mtime": 1796035976.6956384,
+    "seen": 1796041656.2619534,
+    "ast_hash": "92ed34c54bf7b0b03f2ac9c96ec29b93",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_verified_duo_ready.png": {
+    "mtime": 1796039001.841716,
+    "seen": 1796041656.270945,
+    "ast_hash": "5d320323b1eb6c171796033469391654",
+    "semantic_hash": ""
+  },
+  "screenshots/ready_for_flashing.png": {
+    "mtime": 1796032332.89836,
+    "seen": 1796041656.384206,
+    "ast_hash": "f92802ef3cce0013b25099b1b64f3b4c",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_before_cpu_uncap.png": {
+    "mtime": 1796037728.7005017,
+    "seen": 1796041656.399199,
+    "ast_hash": "013f2aa68610a150b35febae55555b4a",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_before_deployment.png": {
+    "mtime": 1796035770.211985,
+    "seen": 1796041656.399199,
+    "ast_hash": "cfa99b8b8a64c4bf6f318233c18cc666",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_duo_deployed.png": {
+    "mtime": 1796035982.594589,
+    "seen": 1796041656.4138103,
+    "ast_hash": "7b883442debad12217e2525fa8abf968",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_helio_x20_unlocked.png": {
+    "mtime": 1796037886.336186,
+    "seen": 1796041656.4158084,
+    "ast_hash": "3043725cbe62912746d98b1cfdf4e0be",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_inapp_boost_ready.png": {
+    "mtime": 1796038435.0239563,
+    "seen": 1796041656.4158084,
+    "ast_hash": "a78d33442d81992e6532a4fd5a8506af",
     "semantic_hash": ""
   }
 }

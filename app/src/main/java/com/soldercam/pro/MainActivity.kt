@@ -50,6 +50,7 @@ class MainActivity : AppCompatActivity(), InputManager.InputDeviceListener {
 
     private var isRawSensorMode = true
     private var isAeAwbLocked = false
+    private var isCpuBoostEnabled = false
     private var mouseConnected = false
     private val ioExecutor = Executors.newSingleThreadExecutor()
 
@@ -57,6 +58,9 @@ class MainActivity : AppCompatActivity(), InputManager.InputDeviceListener {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // Автоматический подъем Termux / роутера кластера в фоне при старте приложения
+        ClusterNodeManager.autoStartLocalTermuxIfDown(this)
 
         cameraManager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
         inputManager = getSystemService(Context.INPUT_SERVICE) as InputManager
@@ -114,6 +118,9 @@ class MainActivity : AppCompatActivity(), InputManager.InputDeviceListener {
             startActivity(android.content.Intent(this, BugTrackerActivity::class.java))
         }
 
+        // Программный переключатель разгона процессора (Helio X20 / Qualcomm)
+        setupCpuBoostButton()
+
         // Запись видео 30 Mbps
         binding.fabRecord.setOnClickListener {
             toggleRecording()
@@ -126,6 +133,44 @@ class MainActivity : AppCompatActivity(), InputManager.InputDeviceListener {
             binding.btnCaptureDng.tooltipText = "Сделать несжатый снимок RAW DNG (или СКМ на экране)"
             binding.fabRecord.tooltipText = "Старт/Стоп записи видео (или бок. кнопка Назад)"
             binding.btnBatteryDiag.tooltipText = "Тест АКБ · Удерживайте для сервисного меню Termux"
+            binding.btnCpuBoost.tooltipText = "Вкл/Выкл разгон процессора и снятие троттлинга"
+        }
+    }
+
+    private fun setupCpuBoostButton() {
+        // Инициализируем текущее состояние ядра в фоне
+        kotlin.concurrent.thread {
+            val active = ClusterNodeManager.isCpuBoostActive()
+            runOnUiThread {
+                isCpuBoostEnabled = active
+                updateCpuBoostButtonUi()
+            }
+        }
+
+        binding.btnCpuBoost.setOnClickListener {
+            val targetState = !isCpuBoostEnabled
+            binding.btnCpuBoost.isEnabled = false
+            Toast.makeText(this, if (targetState) "🚀 Включаю разгон CPU..." else "❄️ Возвращаю режим Сток...", Toast.LENGTH_SHORT).show()
+            ClusterNodeManager.setCpuBoost(targetState) { success, msg ->
+                runOnUiThread {
+                    binding.btnCpuBoost.isEnabled = true
+                    if (success) {
+                        isCpuBoostEnabled = targetState
+                        updateCpuBoostButtonUi()
+                    }
+                    Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun updateCpuBoostButtonUi() {
+        if (isCpuBoostEnabled) {
+            binding.btnCpuBoost.text = "🚀 Разгон: ВКЛ"
+            binding.btnCpuBoost.setTextColor(getColor(R.color.neon_green))
+        } else {
+            binding.btnCpuBoost.text = "❄️ Сток: ЭКО"
+            binding.btnCpuBoost.setTextColor(getColor(R.color.white))
         }
     }
 

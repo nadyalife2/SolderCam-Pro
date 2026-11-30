@@ -134,6 +134,18 @@
                 android:text="🐞 Баги"
                 android:textColor="#EF5350"
                 android:textSize="11sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCpuBoost"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="6dp"
+                android:minHeight="48dp"
+                android:paddingHorizontal="12dp"
+                android:text="🚀 Разгон: ВКЛ"
+                android:textColor="#00E676"
+                android:textSize="11sp" />
         </LinearLayout>
     </HorizontalScrollView>
 

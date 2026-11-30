@@ -15,6 +15,7 @@ export NODE_NAME="${NODE_NAME:-NODE-3 (Master Hub & Telemetry Gateway)}"
 export NODE_IP="${NODE_IP:-192.168.31.48}"
 export PORT="${PORT:-8000}"
 export SECONDARY_PORT="${SECONDARY_PORT:-5000}"
+export CLUSTER_MODE="${CLUSTER_MODE:-duo}"
 
 pkill -f omni_fast_router_v4_9.py 2>/dev/null
 sleep 0.5

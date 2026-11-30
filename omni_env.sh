@@ -19,11 +19,12 @@ if [ -f "$ENV_FILE" ]; then
     set +a
 else
     export OMNI_TOKEN="sk-triad"
+    export CLUSTER_MODE="duo"
     export HUB_URL="http://192.168.31.48:8000"
     export NODE1_IP="192.168.31.161"
     export NODE1_URL="http://192.168.31.161:8080"
-    export NODE2_IP="192.168.31.57"
-    export NODE2_LFM="http://192.168.31.57:8081"
+    export NODE2_IP="192.168.31.48"
+    export NODE2_URL="http://192.168.31.48:8000"
     export NODE3_IP="192.168.31.48"
     export NODE3_URL="http://192.168.31.48:8000"
 fi

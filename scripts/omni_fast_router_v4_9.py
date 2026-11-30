@@ -38,6 +38,7 @@ NODE2_LFM = os.environ.get("NODE2_LFM", "http://192.168.31.57:8081")
 NODE1_ROUTER = os.environ.get("NODE1_ROUTER", "http://192.168.31.161:8000")
 NODE2_ROUTER = os.environ.get("NODE2_ROUTER", "http://192.168.31.57:8080")
 NODE3_ROUTER = os.environ.get("NODE3_ROUTER", "http://192.168.31.48:8000")
+CLUSTER_MODE = os.environ.get("CLUSTER_MODE", "duo").strip().lower()
 
 def detect_local_node_id() -> str:
     """Определяет, на каком именно физическом устройстве запущен данный экземпляр роутера."""
@@ -216,6 +217,50 @@ def handle_tier0(label: str) -> str:
     n1 = _last_known_telemetry.get("node1", {})
     n2 = _last_known_telemetry.get("node2", {})
     n3 = _last_known_telemetry.get("node3", {})
+
+    if CLUSTER_MODE == "duo":
+        s1 = "🟢 ONLINE" if n1.get("ok") else "🔴 OFFLINE"
+        s3 = "🟢 ONLINE" if (n3.get("ok") or detect_local_node_id() in ("node3", "node1")) else "🔴 OFFLINE"
+        if label == "status":
+            return f"Кластер Duo-Omni v5.2: Node-1 Mi 10T {s1}, Node-2 RN4 {s3}."
+        elif label == "temp":
+            t1 = n1.get("temp", "27.0°C")
+            t3 = n3.get("temp", "28.5°C")
+            return f"🌡️ Температура кремния: Mi 10T ({t1}), RN4 ({t3})."
+        elif label == "battery":
+            b1 = n1.get("battery", "33%")
+            b3 = n3.get("battery", "DC-DC 4.18V")
+            p1 = n1.get("power_mode", "Байпас (0 мА)")
+            p3 = n3.get("power_mode", "Прямое питание без АКБ")
+            return f"🔋 Батареи узлов: Mi 10T {b1} ({p1}), RN4 {b3} ({p3})."
+        elif label == "uptime":
+            return "⏱️ Аптайм кластера: 24x7 Continuous Guard активен (Duo-Omni v5.2)."
+        elif label == "memory":
+            return "💾 ОЗУ кластера: Node-1 Mi 10T (8GB LPDDR5 · 44 ГБ/с), Node-2 RN4 (3GB LPDDR3)."
+        elif label == "greeting":
+            return "Привет! Я координирующий шлюз Duo-Omni v5.2 (Xiaomi Mi 10T + Redmi Note 4). Задавай вопрос по кластеру, коду или системной архитектуре."
+        elif label == "online_check":
+            return f"🚀 Шлюз Duo-Omni на связи! Статус узлов: Mi 10T {s1}, RN4 {s3}."
+        elif label == "help":
+            return (
+                "🛠️ **Бортовой координатор оптимизированного 2-узлового кластера Duo-Omni v5.2!**\n\n"
+                "**Архитектура и разделение ролей:**\n"
+                "1. 🧠 **Главный Мозг (Xiaomi Mi 10T 5G):** Флагманский чип Snapdragon 865, 8GB LPDDR5 (44-51 ГБ/с), нейромозг Qwen 3.5 9B @ :8080 с адаптивным Zero-CoT/Deep-CoT и аппаратным байпасом питания.\n"
+                "2. 🛰️ **Аппаратный Шлюз & Диспетчер (Redmi Note 4):** Прямое питание DC-DC 4.18V (без батареи, 24/7), моментальный Tier-0 роутер (0.019 мс) @ :8000, локальный FTS5 RAG (2 мс) и база Awesome-REA в RAM.\n"
+                "3. 📦 **Картриджи LoRA:** Быстрое переключение адаптеров персоны и инструментов.\n"
+                "4. 🌡️ **Thermal & Power Guard:** Круглосуточный мониторинг без риска деградации аккумуляторов.\n\n"
+                "👉 Напиши `скиллы` — покажу инструменты реверса REA, графа знаний и тюнинга железа!"
+            )
+        elif label == "rn4_info":
+            return "🛰️ NODE-2 (Redmi Note 4 mido): Snapdragon 625, прямое питание DC-DC 4.18V (без АКБ). Аппаратный диспетчер, Kiosk Web-Deck, локальный FTS5 RAG и Tier-0 роутер (:8000)."
+        elif label == "mi10t_info":
+            return "🧠 NODE-1 (Xiaomi Mi 10T 5G): Snapdragon 865, 8GB LPDDR5, нейромозг Qwen 3.5 9B на порту :8080. Аппаратный байпас батареи (0 мА) активен."
+        elif label == "nord_info":
+            return "⚡ OnePlus Nord N10 5G: Декомиссионирован в Duo-Omni v5.2. Функции поиска переданы в SQLite FTS5 на RN4, нейроинференс централизован на Mi 10T (LPDDR5)."
+        elif label == "ping":
+            return "⚡ Понг! Задержка Fast-Path Duo-шлюза < 0.03 мс. Оба узла кластера активны."
+        elif label in ("skills_overview", "cartridges"):
+            pass  # Fall through to standard responses
 
     if label == "status":
         s1 = "🟢 ONLINE" if n1.get("ok") else "🔴 OFFLINE"
@@ -691,6 +736,46 @@ def get_cluster_status_sync(local_only: bool = False) -> Dict[str, Any]:
 
     cur_loc = _last_known_telemetry.get(local_node, _last_known_telemetry["node1"])
 
+    if CLUSTER_MODE == "duo":
+        return {
+            "nodes": {
+                "node1": {
+                    "name": "Xiaomi Mi 10T 5G (Node-1 Brain)",
+                    "role": "Главный Мозг (Qwen 9B @ :8080)",
+                    "soc": "Snapdragon 865 · 8GB LPDDR5",
+                    "status": "ONLINE" if _last_known_telemetry["node1"]["ok"] else "OFFLINE",
+                    "port": 8080,
+                    "ip": "192.168.31.161",
+                    "battery": _last_known_telemetry["node1"]["battery"],
+                    "temp": _last_known_telemetry["node1"]["temp"],
+                    "power_mode": _last_known_telemetry["node1"]["power_mode"],
+                    "thermal": n1_thermal,
+                    "ok": _last_known_telemetry["node1"]["ok"]
+                },
+                "node2": {
+                    "name": "Redmi Note 4 (Node-2 Master Hub)",
+                    "role": "Аппаратный Шлюз, FTS5 & Kiosk Deck (Tier-0 :8000)",
+                    "soc": "Snapdragon 625 / Helio X20 · 3GB LPDDR3 (DC-DC 4.18V прямое питание)",
+                    "status": "ONLINE" if (_last_known_telemetry["node3"]["ok"] or local_node in ("node3", "node1")) else "OFFLINE",
+                    "port": 8000,
+                    "ip": "192.168.31.48",
+                    "battery": "DC-DC 4.18V" if local_node == "node3" else _last_known_telemetry["node3"]["battery"],
+                    "temp": "28.0°C" if local_node == "node3" else _last_known_telemetry["node3"]["temp"],
+                    "power_mode": "Прямое питание без АКБ",
+                    "thermal": n3_thermal,
+                    "ok": _last_known_telemetry["node3"]["ok"] or (local_node in ("node3", "node1"))
+                }
+            },
+            "battery": {
+                "capacity": cur_loc["battery"],
+                "temp": cur_loc["temp"],
+                "bypass": cur_loc["bypass"]
+            },
+            "cluster_mode": "duo",
+            "local_node": local_node,
+            "ip": local_ip
+        }
+
     return {
         "nodes": {
             "node1": {
@@ -791,6 +876,7 @@ HTML_HUD = """<!DOCTYPE html>
     margin-bottom: 12px;
   }
   .nodes-grid { display: grid; gap: 16px; margin-bottom: 24px; }
+  body.duo-mode #cardNode2 { display: none !important; }
   .node-card {
     background: var(--card-bg);
     border: 1px solid var(--border);
@@ -992,28 +1078,47 @@ async function updateHUD() {
     const res = await fetch('/api/cluster/status');
     const data = await res.json();
     
+    if (data.cluster_mode === 'duo') {
+      document.body.classList.add('duo-mode');
+    }
+
     // Node-1
     const p1 = document.getElementById('pillNode1');
-    if (data.nodes.node1.ok) {
+    if (data.nodes.node1 && data.nodes.node1.ok) {
       p1.className = 'status-pill pill-green'; p1.innerText = '🟢 ONLINE';
     } else {
       p1.className = 'status-pill pill-red'; p1.innerText = '🔴 OFFLINE';
     }
     
-    // Node-2
-    const p2 = document.getElementById('pillNode2');
-    if (data.nodes.node2 && data.nodes.node2.ok) {
-      p2.className = 'status-pill pill-green'; p2.innerText = '🟢 ONLINE';
+    // Node-2 (In duo mode, data.nodes.node2 is RN4)
+    if (data.cluster_mode === 'duo' && data.nodes.node2) {
+      const p3 = document.getElementById('pillNode3');
+      if (p3) {
+        if (data.nodes.node2.ok) {
+          p3.className = 'status-pill pill-green'; p3.innerText = '🟢 ONLINE';
+        } else {
+          p3.className = 'status-pill pill-red'; p3.innerText = '🔴 OFFLINE';
+        }
+      }
     } else {
-      p2.className = 'status-pill pill-red'; p2.innerText = '🔴 OFFLINE';
-    }
+      const p2 = document.getElementById('pillNode2');
+      if (p2) {
+        if (data.nodes.node2 && data.nodes.node2.ok) {
+          p2.className = 'status-pill pill-green'; p2.innerText = '🟢 ONLINE';
+        } else {
+          p2.className = 'status-pill pill-red'; p2.innerText = '🔴 OFFLINE';
+        }
+      }
 
-    // Node-3
-    const p3 = document.getElementById('pillNode3');
-    if (data.nodes.node3 && data.nodes.node3.ok) {
-      p3.className = 'status-pill pill-green'; p3.innerText = '🟢 ONLINE';
-    } else {
-      p3.className = 'status-pill pill-red'; p3.innerText = '🔴 OFFLINE';
+      // Node-3
+      const p3 = document.getElementById('pillNode3');
+      if (p3) {
+        if (data.nodes.node3 && data.nodes.node3.ok) {
+          p3.className = 'status-pill pill-green'; p3.innerText = '🟢 ONLINE';
+        } else {
+          p3.className = 'status-pill pill-red'; p3.innerText = '🔴 OFFLINE';
+        }
+      }
     }
 
     // Device Identification

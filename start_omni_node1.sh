@@ -24,5 +24,5 @@ su -g 10212 -G 3003 u0_a212 -c "/data/data/com.termux/files/usr/bin/sh /data/dat
 su -c "sh /data/data/com.termux/files/home/start_brain.sh"
 
 sleep 2
-# Start Router on Node-1
-su -c "export HOME=/data/data/com.termux/files/home; export NODE_ID=node1; export PORT=8000; nohup /data/data/com.termux/files/usr/bin/python3 /data/data/com.termux/files/home/omni_fast_router_v4_9.py > /data/data/com.termux/files/home/router.log 2>&1 &"
+# Start Router on Node-1 (Duo Mode)
+su -c "export HOME=/data/data/com.termux/files/home; export NODE_ID=node1; export CLUSTER_MODE=duo; export PORT=8000; nohup /data/data/com.termux/files/usr/bin/python3 /data/data/com.termux/files/home/omni_fast_router_v4_9.py > /data/data/com.termux/files/home/router.log 2>&1 &"

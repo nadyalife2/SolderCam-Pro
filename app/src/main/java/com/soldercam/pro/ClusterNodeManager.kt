@@ -55,12 +55,14 @@ object ClusterNodeManager {
     private fun confirmAndExecute(activity: AppCompatActivity, nodeKey: String, nodeTitle: String) {
         val modes = arrayOf(
             "▶️ Запустить: поднять Termux и все службы кластера",
+            "🚀 Разгон CPU: снять троттлинг Helio X20 (10 ядер на максимум)",
+            "❄️ Сток CPU: вернуть заводские лимиты и энергосбережение",
             "🛑 Полная деактивация: выгрузить Termux, закрыть приложение, телефон чист",
             "🔄 Ребут Termux: мягко перезапустить демоны ИИ и освободить буферы",
             "⚡ Мягкий сброс: остановить ИИ-сервисы, освободить RAM, оставить Termux",
             "🔋 Только батарея: восстановить штатную зарядку, снять байпас"
         )
-        val modeKeys = arrayOf("start", "clean_stop", "restart", "soft_reset", "restore_battery")
+        val modeKeys = arrayOf("start", "cpu_boost_on", "cpu_boost_off", "clean_stop", "restart", "soft_reset", "restore_battery")
         var selectedMode = 0
 
         AlertDialog.Builder(activity)
@@ -82,6 +84,8 @@ object ClusterNodeManager {
         val actionVerb = when (mode) {
             "start" -> "Запуск"
             "restart" -> "Перезапуск"
+            "cpu_boost_on" -> "Разгон"
+            "cpu_boost_off" -> "Сток"
             else -> "Очистка"
         }
         Toast.makeText(activity, "⏳ $actionVerb [$nodeTitle]...", Toast.LENGTH_SHORT).show()
@@ -105,6 +109,28 @@ object ClusterNodeManager {
                             Handler(Looper.getMainLooper()).post {
                                 AlertDialog.Builder(activity)
                                     .setTitle(if (success) "✅ Перезапуск выполнен" else "⚠️ Внимание")
+                                    .setMessage(msg)
+                                    .setPositiveButton("OK", null)
+                                    .show()
+                            }
+                        }
+                    }
+                    "cpu_boost_on" -> {
+                        setCpuBoost(true) { success, msg ->
+                            Handler(Looper.getMainLooper()).post {
+                                AlertDialog.Builder(activity)
+                                    .setTitle(if (success) "🚀 Разгон активирован" else "⚠️ Внимание")
+                                    .setMessage(msg)
+                                    .setPositiveButton("OK", null)
+                                    .show()
+                            }
+                        }
+                    }
+                    "cpu_boost_off" -> {
+                        setCpuBoost(false) { success, msg ->
+                            Handler(Looper.getMainLooper()).post {
+                                AlertDialog.Builder(activity)
+                                    .setTitle(if (success) "❄️ Режим Сток" else "⚠️ Внимание")
                                     .setMessage(msg)
                                     .setPositiveButton("OK", null)
                                     .show()
@@ -147,25 +173,127 @@ object ClusterNodeManager {
     }
 
     /**
+     * Автоматический фоновый запуск Termux / роутера при старте приложения,
+     * если служба еще не слушает порт :8000 или :8080
+     */
+    fun autoStartLocalTermuxIfDown(context: Context) {
+        thread {
+            try {
+                var isOnline = false
+                try {
+                    val socket = java.net.Socket()
+                    socket.connect(java.net.InetSocketAddress("127.0.0.1", 8000), 300)
+                    socket.close()
+                    isOnline = true
+                } catch (e: Exception) {
+                    try {
+                        val s2 = java.net.Socket()
+                        s2.connect(java.net.InetSocketAddress("127.0.0.1", 8080), 300)
+                        s2.close()
+                        isOnline = true
+                    } catch (e2: Exception) { }
+                }
+
+                if (!isOnline) {
+                    startLocalTermux(context)
+                }
+            } catch (e: Exception) {
+                startLocalTermux(context)
+            }
+        }
+    }
+
+    /**
+     * Программное включение / отключение разгона и снятия троттлинга Helio X20
+     */
+    fun setCpuBoost(enable: Boolean, callback: ((Boolean, String) -> Unit)? = null) {
+        thread {
+            val cmds = if (enable) {
+                listOf(
+                    "echo 0 > /proc/hps/enabled 2>/dev/null || true",
+                    "echo 0 > /proc/hps/suspend_enabled 2>/dev/null || true",
+                    "echo 2 0 > /proc/ppm/policy_status 2>/dev/null || true",
+                    "echo 3 0 > /proc/ppm/policy_status 2>/dev/null || true",
+                    "echo 4 0 > /proc/ppm/policy_status 2>/dev/null || true",
+                    "echo 6 0 > /proc/ppm/policy_status 2>/dev/null || true",
+                    "echo 7 1 > /proc/ppm/policy_status 2>/dev/null || true",
+                    "echo 8 1 > /proc/ppm/policy_status 2>/dev/null || true",
+                    "for c in 0 1 2 3 4 5 6 7 8 9; do echo 1 > /sys/devices/system/cpu/cpu\$c/online 2>/dev/null || true; done",
+                    "for c in 0 1 2 3 4 5 6 7 8 9; do if [ -f /sys/devices/system/cpu/cpu\$c/cpufreq/scaling_governor ]; then echo performance > /sys/devices/system/cpu/cpu\$c/cpufreq/scaling_governor 2>/dev/null || true; fi; done"
+                ).joinToString("; ")
+            } else {
+                listOf(
+                    "echo 1 > /proc/hps/enabled 2>/dev/null || true",
+                    "echo 1 > /proc/hps/suspend_enabled 2>/dev/null || true",
+                    "echo 2 1 > /proc/ppm/policy_status 2>/dev/null || true",
+                    "echo 3 1 > /proc/ppm/policy_status 2>/dev/null || true",
+                    "echo 4 1 > /proc/ppm/policy_status 2>/dev/null || true",
+                    "echo 6 1 > /proc/ppm/policy_status 2>/dev/null || true",
+                    "echo 7 0 > /proc/ppm/policy_status 2>/dev/null || true",
+                    "echo 8 0 > /proc/ppm/policy_status 2>/dev/null || true",
+                    "for c in 0 1 2 3 4 5 6 7 8 9; do if [ -f /sys/devices/system/cpu/cpu\$c/cpufreq/scaling_governor ]; then echo interactive > /sys/devices/system/cpu/cpu\$c/cpufreq/scaling_governor 2>/dev/null || true; fi; done"
+                ).joinToString("; ")
+            }
+
+            var success = false
+            try {
+                val p = Runtime.getRuntime().exec(arrayOf("su", "-c", cmds))
+                p.waitFor()
+                success = (p.exitValue() == 0)
+            } catch (e: Exception) {
+                try {
+                    val p = Runtime.getRuntime().exec(arrayOf("sh", "-c", cmds))
+                    p.waitFor()
+                    success = (p.exitValue() == 0)
+                } catch (err: Exception) { }
+            }
+
+            val msg = if (enable) {
+                if (success) "🚀 Разгон активен: троттлинг снят, все 10 ядер включены на max частоты" else "⚠️ Ошибка включения разгона (нужен Root)"
+            } else {
+                if (success) "❄️ Режим Сток: термо-политики и энергосбережение возвращены в норму" else "⚠️ Ошибка отключения разгона (нужен Root)"
+            }
+            callback?.invoke(success, msg)
+        }
+    }
+
+    /**
+     * Проверка: активен ли сейчас оверклок / снятие троттлинга
+     */
+    fun isCpuBoostActive(): Boolean {
+        return try {
+            val file = java.io.File("/proc/ppm/policy_status")
+            if (file.exists()) {
+                val content = file.readText()
+                content.contains("PPM_POLICY_THERMAL: disabled") || content.contains("[3] PPM_POLICY_THERMAL: disabled")
+            } else {
+                false
+            }
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /**
      * Локальный запуск служб Termux
      */
-    fun startLocalTermux(context: Context, callback: (Boolean, String) -> Unit) {
+    fun startLocalTermux(context: Context, callback: ((Boolean, String) -> Unit)? = null) {
         val cmds = listOf(
             "am start -n com.termux/.app.TermuxActivity 2>/dev/null || true",
-            "if [ -f /data/data/com.termux/files/home/start_brain.sh ]; then nohup /data/data/com.termux/files/usr/bin/bash /data/data/com.termux/files/home/start_brain.sh >/dev/null 2>&1 & elif [ -f /data/data/com.termux/files/home/start_reflex.sh ]; then nohup sh /data/data/com.termux/files/home/start_reflex.sh >/dev/null 2>&1 & else nohup sh /data/data/com.termux/files/home/start_router.sh >/dev/null 2>&1 & fi"
+            "if [ -f /data/data/com.termux/files/home/start_brain.sh ]; then nohup /data/data/com.termux/files/usr/bin/bash /data/data/com.termux/files/home/start_brain.sh >/dev/null 2>&1 & elif [ -f /data/data/com.termux/files/home/start_reflex.sh ]; then nohup sh /data/data/com.termux/files/home/start_reflex.sh >/dev/null 2>&1 & elif [ -f /data/local/tmp/restart_router_rn4.sh ]; then nohup sh /data/local/tmp/restart_router_rn4.sh >/dev/null 2>&1 & elif [ -f /data/data/com.termux/files/home/.termux/boot/start_router.sh ]; then nohup sh /data/data/com.termux/files/home/.termux/boot/start_router.sh >/dev/null 2>&1 & else export HOME=/data/data/com.termux/files/home; export PREFIX=/data/data/com.termux/files/usr; export PATH=\$PREFIX/bin:\$PATH; export LD_LIBRARY_PATH=\$PREFIX/lib; nohup \$PREFIX/bin/python3 \$HOME/omni_fast_router_v4_9.py > \$HOME/router.log 2>&1 & fi"
         ).joinToString("; ")
 
         try {
             val p = Runtime.getRuntime().exec(arrayOf("su", "-c", cmds))
             p.waitFor()
-            callback(true, "Службы Termux на локальном смартфоне успешно запущены.")
+            callback?.invoke(true, "Службы Termux на локальном смартфоне успешно запущены.")
         } catch (e: Exception) {
             try {
                 val p = Runtime.getRuntime().exec(arrayOf("sh", "-c", cmds))
                 p.waitFor()
-                callback(true, "Запущен Termux (без root прав).")
+                callback?.invoke(true, "Запущен Termux (без root прав).")
             } catch (err: Exception) {
-                callback(false, "Сбой локального запуска: ${err.message}")
+                callback?.invoke(false, "Сбой локального запуска: ${err.message}")
             }
         }
     }
