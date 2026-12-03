@@ -20,9 +20,12 @@ import shutil
 import re
 import time
 import json
+import html
 import sqlite3
 import urllib.request
+import urllib.parse
 import urllib.error
+from html.parser import HTMLParser
 import subprocess
 from pathlib import Path
 from http.server import HTTPServer, ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -2251,6 +2254,151 @@ def create_local_backup() -> Dict[str, Any]:
 
 # --- 5. Fast-Path Harness Tool Executor (< 1 мс) ---
 
+class _HtmlTextExtractor(HTMLParser):
+    """Вырезает служебные теги и извлекает чистый текст без сторонних библиотек."""
+    SKIP_TAGS = {"script", "style", "noscript", "nav", "footer", "header", "svg", "iframe"}
+
+    def __init__(self):
+        super().__init__()
+        self._skip_depth = 0
+        self._parts: List[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() in self.SKIP_TAGS:
+            self._skip_depth += 1
+
+    def handle_endtag(self, tag):
+        if tag.lower() in self.SKIP_TAGS and self._skip_depth > 0:
+            self._skip_depth -= 1
+
+    def handle_data(self, data):
+        if self._skip_depth == 0 and data:
+            self._parts.append(data)
+
+    def get_text(self) -> str:
+        raw = html.unescape(" ".join(self._parts))
+        return re.sub(r"\s+", " ", raw).strip()
+
+
+def _http_get_bytes(url: str, timeout: float = 4.0, max_bytes: int = 131072, data: bytes = None) -> bytes:
+    headers = {"User-Agent": "TriadOmni/5.0 (Android 15; M2007J3SY)"}
+    req = urllib.request.Request(url, data=data, headers=headers)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read(max_bytes)
+
+
+def _search_wikipedia(query: str, lang: str = "ru") -> List[Dict[str, str]]:
+    q_wiki = urllib.parse.urlencode({"action": "opensearch", "search": query, "limit": 1, "format": "json"})
+    raw_wiki = _http_get_bytes(f"https://{lang}.wikipedia.org/w/api.php?{q_wiki}", timeout=3.5, max_bytes=32768)
+    wiki_data = json.loads(raw_wiki.decode("utf-8", errors="ignore"))
+    if len(wiki_data) >= 4 and wiki_data[1]:
+        title = wiki_data[1][0]
+        page_url = wiki_data[3][0] if wiki_data[3] else ""
+        slug = urllib.parse.quote(title.replace(" ", "_"))
+        raw_sum = _http_get_bytes(f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{slug}", timeout=3.5, max_bytes=32768)
+        sum_json = json.loads(raw_sum.decode("utf-8", errors="ignore"))
+        extract = str(sum_json.get("extract", ""))[:450]
+        if extract:
+            return [{"title": title, "url": page_url, "snippet": extract}]
+    return []
+
+
+def web_search(query: str, max_results: int = 3) -> Dict[str, Any]:
+    """Лёгкий поиск без капч и API-ключей: SearXNG (если задан) -> DDG JSON -> Wikipedia -> GitHub."""
+    if not query:
+        return {"status": "error", "error": "Пустой поисковый запрос"}
+
+    searx_url = os.environ.get("SEARXNG_URL", "").strip().rstrip("/")
+    if searx_url:
+        try:
+            q_enc = urllib.parse.urlencode({"q": query, "format": "json"})
+            raw = _http_get_bytes(f"{searx_url}/search?{q_enc}", timeout=3.5, max_bytes=131072)
+            data = json.loads(raw.decode("utf-8", errors="ignore"))
+            items = [
+                {
+                    "title": str(it.get("title", ""))[:120],
+                    "url": str(it.get("url", "")),
+                    "snippet": str(it.get("content", ""))[:450],
+                }
+                for it in (data.get("results") or [])[:max_results]
+            ]
+            if items:
+                return {"status": "ok", "source": "searxng", "query": query, "results": items}
+        except Exception:
+            pass
+
+    errors = []
+
+    # 1. DuckDuckGo Instant Answer JSON API
+    try:
+        q_ddg = urllib.parse.urlencode({"q": query, "format": "json", "no_html": 1, "skip_disambig": 1})
+        raw_ddg = _http_get_bytes(f"https://api.duckduckgo.com/?{q_ddg}", timeout=3.5, max_bytes=65536)
+        ddg = json.loads(raw_ddg.decode("utf-8", errors="ignore"))
+        ddg_items: List[Dict[str, str]] = []
+        if ddg.get("AbstractText"):
+            ddg_items.append({
+                "title": str(ddg.get("Heading", query))[:120],
+                "url": str(ddg.get("AbstractURL", "")),
+                "snippet": str(ddg.get("AbstractText", ""))[:450]
+            })
+        for topic in ddg.get("RelatedTopics") or []:
+            if len(ddg_items) >= max_results:
+                break
+            if isinstance(topic, dict) and topic.get("Text"):
+                ddg_items.append({
+                    "title": str(topic.get("Text", ""))[:80],
+                    "url": str(topic.get("FirstURL", "")),
+                    "snippet": str(topic.get("Text", ""))[:450]
+                })
+        if ddg_items:
+            return {"status": "ok", "source": "duckduckgo_api", "query": query, "results": ddg_items[:max_results]}
+    except Exception as e:
+        errors.append(f"ddg={e}")
+
+    # 2. Wikipedia OpenSearch + Summary (RU -> EN)
+    for lang in ("ru", "en"):
+        try:
+            wiki_items = _search_wikipedia(query, lang=lang)
+            if wiki_items:
+                return {"status": "ok", "source": f"wikipedia_{lang}", "query": query, "results": wiki_items}
+        except Exception as e:
+            errors.append(f"wiki_{lang}={e}")
+
+    # 3. GitHub Repositories Search API (для кода, проектов, библиотек)
+    try:
+        q_gh = urllib.parse.urlencode({"q": query, "per_page": max_results})
+        raw_gh = _http_get_bytes(f"https://api.github.com/search/repositories?{q_gh}", timeout=3.5, max_bytes=65536)
+        gh = json.loads(raw_gh.decode("utf-8", errors="ignore"))
+        gh_items = [
+            {
+                "title": str(repo.get("full_name", ""))[:120],
+                "url": str(repo.get("html_url", "")),
+                "snippet": f"{repo.get('description') or ''} (stars: {repo.get('stargazers_count', 0)})"[:450]
+            }
+            for repo in (gh.get("items") or [])[:max_results]
+        ]
+        if gh_items:
+            return {"status": "ok", "source": "github_api", "query": query, "results": gh_items}
+    except Exception as e:
+        errors.append(f"github={e}")
+
+    return {"status": "error", "error": f"Ничего не найдено ({'; '.join(errors) or 'empty'})"}
+
+
+def web_fetch(url: str, max_chars: int = 1500) -> Dict[str, Any]:
+    """Скачивает страницу с жёстким лимитом байт и очищает HTML для защиты KV-кэша."""
+    if not url or not url.startswith(("http://", "https://")):
+        return {"status": "error", "error": "URL должен начинаться с http:// или https://"}
+    try:
+        raw = _http_get_bytes(url, timeout=4.0, max_bytes=262144)
+        extractor = _HtmlTextExtractor()
+        extractor.feed(raw.decode("utf-8", errors="ignore"))
+        text = extractor.get_text()[:max_chars]
+        return {"status": "ok", "url": url, "chars": len(text), "text": text}
+    except Exception as e:
+        return {"status": "error", "url": url, "error": str(e)}
+
+
 def execute_cluster_tool(name: str, arguments: Dict[str, Any] = None) -> Dict[str, Any]:
     """Детерминированное исполнение инструментов кластера Triad-Omni для Harness Adapter."""
     t0 = time.perf_counter()
@@ -2597,6 +2745,14 @@ def execute_cluster_tool(name: str, arguments: Dict[str, Any] = None) -> Dict[st
             }
         }
         res = telemetry
+    elif name_clean == "web_search":
+        q = str(arguments.get("query") or arguments.get("q") or "").strip()
+        max_res = int(arguments.get("max_results", 3) or 3)
+        res = web_search(q, max_results=max(1, min(max_res, 5)))
+    elif name_clean == "web_fetch":
+        url = str(arguments.get("url") or "").strip()
+        max_chars = int(arguments.get("max_chars", 1500) or 1500)
+        res = web_fetch(url, max_chars=max(200, min(max_chars, 1600)))
     else:
         res = {"status": "error", "error": f"Неизвестный инструмент кластера: {name}"}
 
@@ -3692,13 +3848,30 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
             })
             return
 
-        # 2. Tier 1: Скил (< 2 мс) и RAG (< 4 мс)
+        # 2. Tier 1: Скил (< 2 мс), RAG (< 4 мс) и прямой веб-триггер
         skill_name, skill_body, skill_ms = select_dynamic_skill(prompt)
         rag_context, rag_ms = search_local_rag(prompt)
 
+        web_fast_res = None
+        web_trig = re.match(r"^(?:погугли|загугли|найди в интернете|поищи в сети|поищи в интернете)\s+(.+)$", p_lower)
+        if web_trig:
+            web_fast_res = web_search(web_trig.group(1).strip(), max_results=3)
+
         # 3. Сборка промпта
-        sys_prefix = "<|im_start|>system\nТы ядро Triad-Omni. Отвечай кратко, технически точно и без воды.<|im_end|>\n"
+        sys_prefix = (
+            "<|im_start|>system\n"
+            "Ты ядро Triad-Omni. Отвечай кратко, технически точно и без воды.\n"
+            "Если в базе знаний нет фактов или нужна свежая информация из интернета, вызови инструмент строго в формате:\n"
+            "<tool_call>{\"name\": \"web_search\", \"arguments\": {\"query\": \"поисковый запрос\"}}</tool_call> "
+            "или <tool_call>{\"name\": \"web_fetch\", \"arguments\": {\"url\": \"https://...\"}}</tool_call>.<|im_end|>\n"
+        )
         user_body = prompt
+        if web_fast_res and web_fast_res.get("status") == "ok":
+            snippets = "\n".join(
+                f"- {r.get('title','')}: {r.get('snippet','')} ({r.get('url','')})"
+                for r in web_fast_res.get("results", [])
+            )[:1500]
+            user_body = f"Результаты веб-поиска:\n{snippets}\n\n" + user_body
         if rag_context:
             user_body = f"База знаний:\n{rag_context}\n\n" + user_body
         if skill_body:
@@ -3714,20 +3887,44 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
             with urllib.request.urlopen(req, timeout=90) as resp:
                 result = json.loads(resp.read().decode("utf-8"))
                 content = result.get("content", "").strip()
-                dt = (time.monotonic() - t_start) * 1000
 
-                # Детекция и исполнение <tool_call> для Harness-Adapter
+                # Детекция и исполнение <tool_call> + 2-й проход синтеза ответа
                 tool_call_match = re.search(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", content, re.DOTALL)
-                tool_execution = None
+                tool_execution = web_fast_res
                 if tool_call_match:
                     try:
                         tc_data = json.loads(tool_call_match.group(1))
                         t_name = tc_data.get("name", "")
                         t_args = tc_data.get("arguments", {})
                         tool_execution = execute_cluster_tool(t_name, t_args)
+                        tool_ctx = json.dumps(tool_execution, ensure_ascii=False)[:1500]
+                        followup_prompt = (
+                            f"{req_payload['prompt']}{content}<|im_end|>\n"
+                            f"<|im_start|>user\n<tool_response>{tool_ctx}</tool_response>\n"
+                            f"Сформулируй краткий итоговый ответ пользователю на основе этих данных.<|im_end|>\n"
+                            f"<|im_start|>assistant\n<think>\n</think>\n"
+                        )
+                        followup_payload = {
+                            "prompt": followup_prompt,
+                            "n_predict": 256,
+                            "temperature": 0.2,
+                            "cache_prompt": True,
+                            "stop": ["<|im_end|>", "<|endoftext|>"]
+                        }
+                        req2 = urllib.request.Request(
+                            f"{target_brain}/completion",
+                            data=json.dumps(followup_payload).encode("utf-8"),
+                            headers={"Content-Type": "application/json"}
+                        )
+                        with urllib.request.urlopen(req2, timeout=90) as resp2:
+                            res2 = json.loads(resp2.read().decode("utf-8"))
+                            synthesized = res2.get("content", "").strip()
+                            if synthesized:
+                                content = synthesized
                     except Exception as e:
-                        tool_execution = {"error": f"Ошибка парсинга tool_call: {e}"}
+                        tool_execution = {"error": f"Ошибка парсинга/исполнения tool_call: {e}"}
 
+                dt = (time.monotonic() - t_start) * 1000
                 assigned_tier = "TIER_3_DEEP_COT" if think else ("TIER_2_ZERO_COT_FAST_TOOL" if tool_execution else "TIER_2_ZERO_COT_BRAIN")
                 if skill_name:
                     assigned_tier += "_WITH_SKILL"
