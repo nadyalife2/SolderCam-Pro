@@ -2847,33 +2847,245 @@ def _search_habr_rss(query: str, max_results: int = 3) -> List[Dict[str, str]]:
     return items
 
 
-def _search_news_rss(query: str, max_results: int = 3) -> List[Dict[str, str]]:
-    """Быстрый парсер RSS-лент новостей (РИА, Хабр, iXBT, 4PDA) с фильтрацией по ключевым словам."""
+def _format_rss_date(raw_date: str) -> str:
+    """Компактно форматирует дату из RSS (DD.MM HH:MM) без внешних библиотек."""
+    s = (raw_date or "").strip()
+    if not s:
+        return ""
+    try:
+        from email.utils import parsedate_to_datetime
+        dt = parsedate_to_datetime(s)
+        return dt.strftime("%d.%m %H:%M")
+    except Exception:
+        pass
+    m = re.match(r"(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}:\d{2})", s)
+    if m:
+        return f"{m.group(3)}.{m.group(2)} {m.group(4)}"
+    return s[:16]
+
+
+def _parse_rss_feed_direct(url: str, src_name: str, limit: int = 5, timeout: float = 3.5) -> List[Dict[str, str]]:
+    """Прямой stdlib-парсер RSS2/Atom ленты (urllib.request + xml.etree.ElementTree)."""
     import xml.etree.ElementTree as ET
+    txt, _, _ = _http_fetch_text(url, timeout=timeout, max_bytes=262144)
+    root = ET.fromstring(txt.encode("utf-8", errors="ignore"))
+    out: List[Dict[str, str]] = []
+    items = root.findall(".//item")
+    if not items:
+        # Atom fallback (<entry>)
+        items = root.findall(".//{http://www.w3.org/2005/Atom}entry") or root.findall(".//entry")
+    for it in items[: max(limit * 2, 10)]:
+        title_raw = it.findtext("title") or it.findtext("{http://www.w3.org/2005/Atom}title") or ""
+        title = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", title_raw))).strip()
+        if not title:
+            continue
+        link = (it.findtext("link") or "").strip()
+        if not link:
+            link_el = it.find("{http://www.w3.org/2005/Atom}link")
+            if link_el is not None:
+                link = (link_el.attrib.get("href") or "").strip()
+        pub_raw = (
+            it.findtext("pubDate")
+            or it.findtext("published")
+            or it.findtext("updated")
+            or it.findtext("{http://www.w3.org/2005/Atom}published")
+            or it.findtext("{http://www.w3.org/2005/Atom}updated")
+            or ""
+        )
+        desc_raw = it.findtext("description") or it.findtext("summary") or ""
+        desc = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", desc_raw))).strip()
+        out.append({
+            "source": src_name,
+            "title": title[:160],
+            "date": _format_rss_date(pub_raw),
+            "url": link,
+            "snippet": desc[:320],
+        })
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _instant_news_fastpath(prompt: str) -> Optional[Dict[str, str]]:
+    """Instant Web Fast-Path для новостных запросов: прямой RSS-парсинг за 1-2 с без 9B."""
+    q_low = (prompt or "").lower().strip()
+    if not re.search(r"(новост[а-яё]*|дайджест|сводк[а-яё]*|\bnews\b|лент[а-яё]*\s+новост)", q_low):
+        return None
+    # Сложные аналитические запросы оставляем для 9B-модели
+    if re.search(r"\b(сравни|проанализируй|анализ|почему|объясни|разбери|подробн|причин|последств)\b", q_low):
+        return None
+
+    m_cnt = re.search(r"\b(\d{1,2})\b", q_low)
+    n_items = max(1, min(10, int(m_cnt.group(1)))) if m_cnt else 5
+
+    direct_feeds = [
+        (r"(риа\s*новост|риановост|\bриа\b|\bria\b)", "РИА Новости", "https://ria.ru/export/rss2/archive/index.xml"),
+        (r"(хабр|\bhabr\b)", "Хабр", "https://habr.com/ru/rss/articles/"),
+        (r"(лент[а-яё]*|\blenta\b)", "Лента.ру", "https://lenta.ru/rss/news"),
+        (r"(рбк|\brbc\b)", "РБК", "https://rssexport.rbc.ru/rbcnews/news/30/full.rss"),
+    ]
+    chosen_src = None
+    for pat, name, url in direct_feeds:
+        if re.search(pat, q_low):
+            chosen_src = (name, url)
+            break
+
+    items: List[Dict[str, str]] = []
+    header = "📰 Свежие новости"
+    if chosen_src:
+        src_name, feed_url = chosen_src
+        try:
+            items = _parse_rss_feed_direct(feed_url, src_name, limit=n_items, timeout=4.0)
+            header = f"📰 Последние {len(items)} новостей — {src_name}"
+        except Exception:
+            items = []
+    else:
+        # Тематические новости (например, ИИ / технологии / общие)
+        rss_res = _search_news_rss(prompt, max_results=n_items)
+        for r in rss_res[:n_items]:
+            items.append({
+                "source": "",
+                "title": r.get("title", ""),
+                "date": r.get("date", ""),
+                "url": r.get("url", ""),
+            })
+        if items:
+            header = f"📰 Последние {len(items)} новостей"
+
+    if not items:
+        return None
+
+    lines = [header + ":"]
+    for idx, it in enumerate(items[:n_items], 1):
+        dt_part = f" ({it['date']})" if it.get("date") else ""
+        url_part = f"\n   {it['url']}" if it.get("url") else ""
+        lines.append(f"{idx}. {it['title']}{dt_part}{url_part}")
+    return {"text": "\n".join(lines), "source": chosen_src[0] if chosen_src else "news_rss", "count": len(items[:n_items])}
+
+
+def _github_search_with_latest(query: str, max_results: int = 3) -> Tuple[List[Dict[str, str]], Optional[Dict[str, str]]]:
+    """Ищет репозиторий на GitHub и при запросе версии/релиза подтягивает /releases/latest."""
+    clean_gh = re.sub(r"\b(latest|newest|current|version|of|release|какая|последняя|версия|релиз)\b", " ", query, flags=re.I)
+    clean_gh = re.sub(r"\s+", " ", clean_gh).strip() or query
+    q_gh = urllib.parse.urlencode({"q": clean_gh, "sort": "stars", "order": "desc", "per_page": max_results})
+    raw_gh = _http_get_bytes(f"https://api.github.com/search/repositories?{q_gh}", timeout=5.0, max_bytes=262144)
+    gh = json.loads(raw_gh.decode("utf-8", errors="ignore"))
+    out = [
+        {
+            "title": str(repo.get("full_name", ""))[:120],
+            "url": str(repo.get("html_url", "")),
+            "snippet": f"{repo.get('description') or ''} (stars: {repo.get('stargazers_count', 0)})"[:450],
+        }
+        for repo in (gh.get("items") or [])[:max_results]
+    ]
+    latest_meta: Optional[Dict[str, str]] = None
+    if out and re.search(r"\b(версия|version|release|релиз|latest|последн[а-яё]*)\b", query, re.I):
+        top_repo = out[0]["title"]
+        if "/" in top_repo:
+            try:
+                rel_raw = _http_get_bytes(f"https://api.github.com/repos/{top_repo}/releases/latest", timeout=3.0, max_bytes=32768)
+                rel_data = json.loads(rel_raw.decode("utf-8", errors="ignore"))
+                tag = str(rel_data.get("tag_name") or "").strip()
+                pub = str(rel_data.get("published_at") or "")[:10]
+                if tag:
+                    rel_info = f"Latest release: {tag} ({pub})" if pub else f"Latest release: {tag}"
+                    out[0]["snippet"] = f"{rel_info}. {out[0]['snippet']}"[:450]
+                    latest_meta = {
+                        "repo": top_repo,
+                        "tag": tag,
+                        "date": pub,
+                        "url": str(rel_data.get("html_url") or out[0]["url"]),
+                        "line": rel_info,
+                    }
+            except Exception:
+                pass
+    return out, latest_meta
+
+
+def _instant_github_version_fastpath(prompt: str) -> Optional[Dict[str, str]]:
+    """Instant Web Fast-Path для простых запросов версии/релиза (без 9B)."""
+    q_low = (prompt or "").lower().strip()
+    if not re.search(r"(\bкакая\s+последн\w*\s+верси|\bпоследн\w*\s+(?:верси|релиз)|\blatest\s+(?:version|release)\b)", q_low):
+        return None
+    if re.search(r"\b(сравни|проанализируй|анализ|почему|чем\s+отличает|объясни|разбери|compare|explain)\b", q_low):
+        return None
+    try:
+        _, meta = _github_search_with_latest(prompt, max_results=2)
+        if meta and meta.get("tag"):
+            date_s = f" ({meta['date']})" if meta.get("date") else ""
+            txt = f"🚀 {meta['repo']}: {meta['line']}\n🔗 {meta['url']}"
+            if not meta.get("line"):
+                txt = f"🚀 {meta['repo']}: Latest release: {meta['tag']}{date_s}\n🔗 {meta['url']}"
+            return {"text": txt, "repo": meta["repo"], "tag": meta["tag"], "date": meta.get("date", "")}
+    except Exception:
+        pass
+    return None
+
+
+def _micro_extract_web(results: List[Dict[str, str]], query: str, max_chars: int = 450) -> str:
+    """Сжимает веб-контекст до топ-2-3 релевантных предложений (<= 450 символов) для быстрого prefill."""
+    stems = _query_stems(query)
+    candidates: List[Tuple[int, int, str]] = []
+    idx_global = 0
+    for r in (results or [])[:3]:
+        title = (r.get("title") or "").strip()
+        snip = (r.get("snippet") or "").strip()
+        raw_text = f"{title}. {snip}" if title and title not in snip else snip
+        for sent in re.split(r"(?<=[.!?])\s+|\n+", raw_text):
+            s = re.sub(r"\s+", " ", sent).strip(" -•\t")
+            if len(s) < 20:
+                continue
+            rel = _relevance_score(s, stems) if stems else 1
+            candidates.append((rel, -idx_global, s))
+            idx_global += 1
+    if not candidates:
+        fallback = " ".join(f"{r.get('title','')}: {r.get('snippet','')}" for r in (results or [])[:2]).strip()
+        return fallback[:max_chars]
+    candidates.sort(reverse=True)
+    chosen: List[str] = []
+    used = 0
+    for _, _, s in candidates:
+        if s in chosen:
+            continue
+        add_len = len(s) + (1 if chosen else 0)
+        if used + add_len > max_chars:
+            if not chosen:
+                chosen.append(s[:max_chars].rstrip())
+            break
+        chosen.append(s)
+        used += add_len
+        if len(chosen) >= 3:
+            break
+    return " ".join(chosen)[:max_chars]
+
+
+def _search_news_rss(query: str, max_results: int = 3) -> List[Dict[str, str]]:
+    """Быстрый парсер RSS-лент новостей (РИА, Хабр, Лента, РБК, iXBT, 4PDA) с фильтрацией по ключевым словам."""
     q_low = (query or "").lower()
     feeds = [
-        ("Хабр", "https://habr.com/ru/rss/news/?fl=ru"),
+        ("Хабр", "https://habr.com/ru/rss/articles/"),
         ("РИА Новости", "https://ria.ru/export/rss2/archive/index.xml"),
+        ("Лента.ру", "https://lenta.ru/rss/news"),
+        ("РБК", "https://rssexport.rbc.ru/rbcnews/news/30/full.rss"),
     ]
     if any(k in q_low for k in ("смартфон", "телефон", "android", "андроид", "xiaomi", "4pda", "желез", "процессор")):
         feeds = [("4PDA", "https://4pda.to/feed/"), ("iXBT", "https://www.ixbt.com/export/news.rss")] + feeds
     stems = _query_stems(query)
     items: List[Dict[str, str]] = []
     fallback_items: List[Dict[str, str]] = []
-    for src_name, url in feeds[:2]:
+    for src_name, url in feeds[:3]:
         try:
-            txt, _, _ = _http_fetch_text(url, timeout=3.5, max_bytes=131072)
-            root = ET.fromstring(txt.encode("utf-8", errors="ignore"))
-            for it in root.findall(".//item")[:15]:
-                title = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", it.findtext("title") or ""))).strip()
-                desc = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", it.findtext("description") or ""))).strip()
-                link = (it.findtext("link") or "").strip()
-                if not title:
-                    continue
-                entry = {"title": f"[{src_name}] {title}"[:120], "url": link, "snippet": desc[:420]}
+            parsed = _parse_rss_feed_direct(url, src_name, limit=15, timeout=3.5)
+            for p in parsed:
+                entry = {
+                    "title": f"[{src_name}] {p['title']}"[:120],
+                    "url": p.get("url", ""),
+                    "date": p.get("date", ""),
+                    "snippet": p.get("snippet", "")[:420],
+                }
                 if len(fallback_items) < max_results:
                     fallback_items.append(entry)
-                if _relevance_score(f"{title} {desc}", stems) > 0:
+                if _relevance_score(f"{p['title']} {p.get('snippet', '')}", stems) > 0:
                     items.append(entry)
                     if len(items) >= max_results:
                         return items
@@ -3046,40 +3258,16 @@ def web_search(query: str, max_results: int = 3) -> Dict[str, Any]:
         return ("wikipedia", [])
 
     def _run_github():
-        clean_gh = re.sub(r"\b(latest|newest|current|version|of|release|какая|последняя|версия|релиз)\b", " ", query, flags=re.I)
-        clean_gh = re.sub(r"\s+", " ", clean_gh).strip() or query
-        q_gh = urllib.parse.urlencode({"q": clean_gh, "sort": "stars", "order": "desc", "per_page": max_results})
-        raw_gh = _http_get_bytes(f"https://api.github.com/search/repositories?{q_gh}", timeout=4.5, max_bytes=65536)
-        gh = json.loads(raw_gh.decode("utf-8", errors="ignore"))
-        out = [
-            {
-                "title": str(repo.get("full_name", ""))[:120],
-                "url": str(repo.get("html_url", "")),
-                "snippet": f"{repo.get('description') or ''} (stars: {repo.get('stargazers_count', 0)})"[:450],
-            }
-            for repo in (gh.get("items") or [])[:max_results]
-        ]
-        if out and re.search(r"\b(версия|version|release|релиз|latest)\b", query, re.I):
-            top_repo = out[0]["title"]
-            if "/" in top_repo:
-                try:
-                    rel_raw = _http_get_bytes(f"https://api.github.com/repos/{top_repo}/releases/latest", timeout=3.0, max_bytes=32768)
-                    rel_data = json.loads(rel_raw.decode("utf-8", errors="ignore"))
-                    tag = str(rel_data.get("tag_name") or "").strip()
-                    pub = str(rel_data.get("published_at") or "")[:10]
-                    if tag:
-                        rel_info = f"Latest release: {tag} ({pub})" if pub else f"Latest release: {tag}"
-                        out[0]["snippet"] = f"{rel_info}. {out[0]['snippet']}"[:450]
-                except Exception:
-                    pass
+        out, _ = _github_search_with_latest(query, max_results=max_results)
         return ("github_api", out)
 
+    skip_wiki = is_news_q or bool(re.search(r"(новост|сегодня|сейчас|последн|верси|релиз|\blatest\b|\brelease\b|\bnews\b|с\s+сайта)", q_low))
     tasks = [
         ("bing_html", lambda: ("bing_html", _search_bing_html(query, max_results=max_results))),
         ("ddg_lite", lambda: ("duckduckgo_lite", _search_ddg_lite(query, max_results=max_results))),
         ("ddg_api", _run_ddg_api),
     ]
-    if not is_news_q:
+    if not skip_wiki:
         tasks.insert(1, ("wiki", _run_wiki_all))
     if is_news_q:
         tasks.insert(0, ("news_rss", lambda: ("news_rss", _search_news_rss(query, max_results=max_results))))
@@ -4770,6 +4958,28 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
                 }
             except Exception:
                 pass
+
+        news_fast = _instant_news_fastpath(prompt)
+        if news_fast is not None:
+            dt = (time.monotonic() - t_start) * 1000
+            return {
+                "response": news_fast["text"],
+                "tier": "TIER_1_INSTANT_WEB",
+                "latency_ms": round(dt, 2),
+                "tool_data": {"source": news_fast.get("source"), "count": news_fast.get("count")},
+                "thinking": False,
+            }
+
+        ver_fast = _instant_github_version_fastpath(prompt)
+        if ver_fast is not None:
+            dt = (time.monotonic() - t_start) * 1000
+            return {
+                "response": ver_fast["text"],
+                "tier": "TIER_1_INSTANT_WEB",
+                "latency_ms": round(dt, 2),
+                "tool_data": {"repo": ver_fast.get("repo"), "tag": ver_fast.get("tag"), "date": ver_fast.get("date")},
+                "thinking": False,
+            }
         return None
 
     def _prepare_llm_context(
@@ -4801,13 +5011,10 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
         user_body = clean_prompt
         fast_web_fail_msg = ""
         if has_fast_web:
-            snippets = "\n".join(
-                f"- {r.get('title','')}: {r.get('snippet','')[:280]}"
-                for r in web_fast_res.get("results", [])[:2]
-            )[:620]
+            micro_ctx = _micro_extract_web(web_fast_res.get("results", []), clean_prompt, max_chars=450)
             user_body = (
                 f"Факты из интернета (отвечай по ним без додумывания):\n"
-                f"{snippets}\n\nВопрос: {clean_prompt}"
+                f"{micro_ctx}\n\nВопрос: {clean_prompt}"
             )
         elif web_failed:
             fast_web_fail_msg = (
@@ -4832,7 +5039,8 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
 
         auto_think, sc = evaluate_complexity(clean_prompt)
         think = bool(force_thinking) if force_thinking is not None else auto_think
-        sess_hist = history if history is not None else _get_session_history(session_id)
+        # Для веб-запросов не тянем старую историю диалога, чтобы prefill в 9B был минимальным
+        sess_hist = [] if has_fast_web else (history if history is not None else _get_session_history(session_id))
         n_pred = max(48, min(int(max_tokens or 256), 512))
         req_payload = build_node1_payload(
             user_body,

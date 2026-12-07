@@ -3534,9 +3534,9 @@
     "semantic_hash": ""
   },
   "scripts/omni_fast_router_v4_9.py": {
-    "mtime": 1796653329.1140134,
-    "seen": 1796653394.4994226,
-    "ast_hash": "6e3db2f922808969bc7c738d13a89df7",
+    "mtime": 1796666997.815207,
+    "seen": 1796667013.7235723,
+    "ast_hash": "6f9f607b4399b4d4aa8852843cbf041a",
     "semantic_hash": ""
   },
   "scripts/test_fast_router.py": {
@@ -7827,6 +7827,18 @@
     "mtime": 1796653279.2568383,
     "seen": 1796653395.0686703,
     "ast_hash": "6ec589efa8c8daf8cf42d45781766cfd",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_slow_web_check.png": {
+    "mtime": 1796666454.5630882,
+    "seen": 1796667014.389948,
+    "ast_hash": "b181eda903acfac6b6af659d494fdd48",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_instant_web.png": {
+    "mtime": 1796667264.9408178,
+    "seen": 1796667276.2355795,
+    "ast_hash": "b66deaccd1b75beec7c2bcedccb25edf",
     "semantic_hash": ""
   }
 }
