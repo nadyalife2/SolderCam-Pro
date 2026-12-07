@@ -21,6 +21,7 @@ import re
 import time
 import json
 import html
+import threading
 import sqlite3
 import urllib.request
 import urllib.parse
@@ -132,37 +133,67 @@ SKILL_DB_PATH = get_skill_db_path()
 
 # --- 1. RAG и Динамический Роутер Скилов (< 3 мс) ---
 
-def search_local_rag(query: str, limit: int = 1) -> Tuple[str, float]:
+_RAG_STOP_WORDS = {
+    "привет", "здравствуй", "дела", "как", "что", "кто", "где", "когда", "почему", "зачем",
+    "какой", "какая", "какие", "меня", "тебя", "тебе", "себя", "свой", "мой", "твой",
+    "это", "или", "для", "про", "при", "без", "под", "над", "через", "после", "перед",
+    "скажи", "напиши", "покажи", "ответь", "запомни", "напомни", "объясни", "расскажи",
+    "одним", "словом", "кратко", "быстро", "пожалуйста", "спасибо", "давай", "можно",
+    "нужно", "надо", "очень", "просто", "если", "тоже", "теперь", "сейчас", "сегодня",
+    "позывной", "зовут", "имя", "hello", "what", "how", "why", "tell", "remember",
+}
+_RAG_DOMAIN_TERMS = (
+    "sysfs", "pmic", "pm8150", "pm8008", "magisk", "twrp", "camera2", "ov64b", "ntc",
+    "snapdragon", "kryo", "llama", "gguf", "lora", "байпас", "bypass", "термистор",
+    "triad", "триад", "apollo", "billie", "mido", "nord", "redmi", "soldercam",
+    "graphify", "termux", "bionic", "proot", "lpddr5", "android", "adb", "fastboot",
+    "zram", "картридж", "троттл", "деблоат", "утилит", "прошив", "разметк",
+)
+
+def search_local_rag(query: str, limit: int = 1, max_rank: float = -6.0) -> Tuple[str, float]:
     kb = get_kb_path() or KB_PATH
     if not kb:
         return "", 0.0
     t0 = time.perf_counter()
     try:
+        clean = re.sub(r'[^\w\s]', ' ', (query or "").lower())
+        words = [w for w in clean.split() if len(w) > 3 and w not in _RAG_STOP_WORDS]
+        has_domain = any(d in clean for d in _RAG_DOMAIN_TERMS)
+        if not words or (len(words) < 2 and not has_domain):
+            return "", 0.0
+
         conn = sqlite3.connect(kb)
         c = conn.cursor()
-        clean = re.sub(r'[^\w\s]', ' ', query)
-        words = [w for w in clean.split() if len(w) > 3]
-        if not words:
-            conn.close()
-            return "", 0.0
-        terms = " OR ".join(f'"{w}"' for w in words)
-        c.execute("""
-            SELECT title, content FROM articles_fts 
-            WHERE articles_fts MATCH ? 
-            ORDER BY rank LIMIT ?
-        """, (terms, limit))
-        rows = c.fetchall()
+        # Сначала строгий AND для многословных запросов, при пустом ответе — OR с порогом BM25
+        rows = []
+        if len(words) >= 2:
+            and_terms = " AND ".join(f'"{w}"' for w in words[:5])
+            c.execute(
+                "SELECT title, content, rank FROM articles_fts WHERE articles_fts MATCH ? ORDER BY rank LIMIT ?",
+                (and_terms, limit),
+            )
+            rows = c.fetchall()
+        if not rows and has_domain:
+            or_terms = " OR ".join(f'"{w}"' for w in words[:6])
+            c.execute(
+                "SELECT title, content, rank FROM articles_fts WHERE articles_fts MATCH ? ORDER BY rank LIMIT ?",
+                (or_terms, limit),
+            )
+            rows = c.fetchall()
         conn.close()
         dt_ms = (time.perf_counter() - t0) * 1000
         if not rows:
             return "", dt_ms
-        title, content = rows[0]
-        snippet = content[:380].strip().replace("\n", " ")
+        title, content, rank = rows[0]
+        effective_max = -2.5 if has_domain else max_rank
+        if rank is not None and float(rank) > effective_max:
+            return "", dt_ms
+        snippet = content[:480].strip().replace("\n", " ")
         return f"[{title}]: {snippet}", dt_ms
     except Exception:
         return "", 0.0
 
-def select_dynamic_skill(query: str, threshold: float = -1.5) -> Tuple[str, str, float]:
+def select_dynamic_skill(query: str, threshold: float = -3.0) -> Tuple[str, str, float]:
     s_db = get_skill_db_path() or SKILL_DB_PATH
     if not s_db:
         return "", "", 0.0
@@ -170,12 +201,12 @@ def select_dynamic_skill(query: str, threshold: float = -1.5) -> Tuple[str, str,
     try:
         conn = sqlite3.connect(s_db)
         c = conn.cursor()
-        clean = re.sub(r'[^\w\s]', ' ', query)
-        words = [w for w in clean.split() if len(w) > 2]
+        clean = re.sub(r'[^\w\s]', ' ', (query or "").lower())
+        words = [w for w in clean.split() if len(w) > 3 and w not in _RAG_STOP_WORDS]
         if not words:
             conn.close()
             return "", "", 0.0
-        terms = " OR ".join(f'"{w}"' for w in words)
+        terms = " OR ".join(f'"{w}"' for w in words[:6])
         c.execute("""
             SELECT s.slug, s.name, s.path, rank
             FROM skills_fts f
@@ -204,19 +235,25 @@ def select_dynamic_skill(query: str, threshold: float = -1.5) -> Tuple[str, str,
 # --- 2. Tier 0: Детерминированные команды (0.019 мс) ---
 
 FAST_PATTERNS = [
-    (re.compile(r"^(статус|status|health|кластер|узлы|инфо)$", re.I), "status"),
+    (re.compile(r"^(статус|статус\s+кластера|status|health|кластер|узлы|инфо)$", re.I), "status"),
     (re.compile(r"^(температура|темп|нагрев|термо|градус)$", re.I), "temp"),
-    (re.compile(r"^(батарея|заряд|battery|питание|акб|вольтаж)$", re.I), "battery"),
+    (re.compile(r"^(батарея|заряд|battery|питание|акб|вольтаж|байпас\s+батареи|байпас\s+питания)$", re.I), "battery"),
     (re.compile(r"^(аптайм|uptime)$", re.I), "uptime"),
     (re.compile(r"^(память|ram|озу|lpddr)$", re.I), "memory"),
-    (re.compile(r"^(привет|хай|hi|hello|здравствуй|салют)$", re.I), "greeting"),
-    (re.compile(r"^(ты тут|ты здесь|на связи|работаешь|живой|ты жив|ping|пинг)$", re.I), "online_check"),
-    (re.compile(r"^(что умеешь|что можешь|помощь|help|команды|инструкция|ты кто|кто ты)$", re.I), "help"),
+    (re.compile(r"^(привет|хай|hi|hello|здравствуй|салют|приём|прием)$", re.I), "greeting"),
+    (re.compile(r"^(как\s+твои\s+дела|как\s+дела|как\s+ты|как\s+жизнь)$", re.I), "greeting"),
+    (re.compile(r"^(ты тут|ты здесь|на связи|работаешь|живой|ты жив|ping|пинг|пинг\s+узлов|тест\s+задержки)$", re.I), "online_check"),
+    (re.compile(r"^(что умеешь|что можешь|помощь|help|команды|инструкция|ты кто|кто ты|архитектура|архитектура\s+кластера)$", re.I), "help"),
     (re.compile(r"^(graphify|rea|скилы|скиллы|skills)$", re.I), "skills_overview"),
     (re.compile(r"^(картриджи|картридж|cartridge|лора|lora)$", re.I), "cartridges"),
 ]
 
 def handle_tier0(label: str) -> str:
+    if label in ("status", "temp", "battery", "online_check") and "get_cluster_status_sync" in globals():
+        try:
+            get_cluster_status_sync(local_only=True)
+        except Exception:
+            pass
     n1 = _last_known_telemetry.get("node1", {})
     n2 = _last_known_telemetry.get("node2", {})
     n3 = _last_known_telemetry.get("node3", {})
@@ -227,14 +264,14 @@ def handle_tier0(label: str) -> str:
         if label == "status":
             return f"Кластер Duo-Omni v5.2: Node-1 Mi 10T {s1}, Node-2 RN4 {s3}."
         elif label == "temp":
-            t1 = n1.get("temp", "27.0°C")
-            t3 = n3.get("temp", "28.5°C")
+            t1 = n1.get("temp", "Н/Д")
+            t3 = n3.get("temp", "Н/Д")
             return f"🌡️ Температура кремния: Mi 10T ({t1}), RN4 ({t3})."
         elif label == "battery":
-            b1 = n1.get("battery", "33%")
-            b3 = n3.get("battery", "DC-DC 4.18V")
-            p1 = n1.get("power_mode", "Байпас (0 мА)")
-            p3 = n3.get("power_mode", "Прямое питание без АКБ")
+            b1 = n1.get("battery", "Н/Д")
+            b3 = n3.get("battery", "Н/Д")
+            p1 = n1.get("power_mode", "Ожидание телеметрии")
+            p3 = n3.get("power_mode", "Ожидание телеметрии")
             return f"🔋 Батареи узлов: Mi 10T {b1} ({p1}), RN4 {b3} ({p3})."
         elif label == "uptime":
             return "⏱️ Аптайм кластера: 24x7 Continuous Guard активен (Duo-Omni v5.2)."
@@ -328,12 +365,62 @@ def handle_tier0(label: str) -> str:
         return "⚡ Понг! Задержка Fast-Path шлюза < 0.05 мс. Все каналы кластера активны."
     return "OK"
 
-# --- 2.5. Tier 1: Оценка сложности и Сборка Payload для Node-1 ---
+# --- 2.5. Tier 1: Оценка сложности, История чата и Сборка Payload для Node-1 ---
+
+_THINK_TAG_RE = re.compile(r"^\s*<think>.*?</think>\s*", re.S)
+_CHAT_SESSIONS_LOCK = threading.Lock()
+_CHAT_SESSIONS: Dict[str, List[Dict[str, str]]] = {}
+_MAX_SESSION_TURNS = 16  # 8 пар user/assistant
+_SYSTEM_PROMPT_STATIC = (
+    "Ты ИИ Triad-Omni (Mi 10T). Отвечай кратко, точно и только по фактам из контекста: интернет-поиска, БЗ или <tool_response>. "
+    "СТРОГИЙ ЗАПРЕТ НА ВЫДУМЫВАНИЕ: никогда не додумывай факты, версии, цены, URL, команды, даты, числа, логи и показания датчиков. "
+    "Если нужных данных нет в переданном контексте или ты не уверен — честно ответь, что данных в БЗ и сети недостаточно, и не галлюцинируй."
+)
+
+
+def _strip_thinking_prefix(text: str) -> str:
+    if not text:
+        return ""
+    return _THINK_TAG_RE.sub("", str(text)).strip()
+
+
+def _est_tokens(text: str) -> int:
+    # Консервативная оценка для русского UTF-8 + ChatML в Qwen (~2.5 символа/токен)
+    return max(1, int(len(text) / 2.5) + 6)
+
+
+def _get_session_history(session_id: str) -> List[Dict[str, str]]:
+    sid = (session_id or "default").strip() or "default"
+    with _CHAT_SESSIONS_LOCK:
+        return [dict(m) for m in _CHAT_SESSIONS.get(sid, [])]
+
+
+def _append_session_turn(session_id: str, user_msg: str, assistant_msg: str) -> None:
+    sid = (session_id or "default").strip() or "default"
+    u = _strip_thinking_prefix(user_msg)
+    a = _strip_thinking_prefix(assistant_msg)
+    if not u or not a:
+        return
+    with _CHAT_SESSIONS_LOCK:
+        hist = _CHAT_SESSIONS.setdefault(sid, [])
+        hist.append({"role": "user", "content": u})
+        hist.append({"role": "assistant", "content": a})
+        if len(hist) > _MAX_SESSION_TURNS:
+            _CHAT_SESSIONS[sid] = hist[-_MAX_SESSION_TURNS:]
+
+
+def _clear_session_history(session_id: str = None) -> None:
+    with _CHAT_SESSIONS_LOCK:
+        if session_id:
+            _CHAT_SESSIONS.pop(session_id, None)
+        else:
+            _CHAT_SESSIONS.clear()
+
 
 def evaluate_complexity(prompt: str) -> Tuple[bool, float]:
     """
     Оценка сложности запроса по формуле Sc для адаптивного переключения CoT-рассуждений.
-    Tier 2 Fast-Path (Sc < 0.65): thinking=False, пустой блок <think>\\n</think>\\n (6.13 с вместо 121 с).
+    Tier 2 Fast-Path (Sc < 0.65): thinking=False, пустой блок <think>\\n</think>\\n.
     Tier 3 Deep CoT (Sc >= 0.65): thinking=True для сложных аналитических запросов, дизассемблирования и отладки ядра.
     """
     if not prompt or not isinstance(prompt, str):
@@ -352,24 +439,85 @@ def evaluate_complexity(prompt: str) -> Tuple[bool, float]:
     think = score >= 0.65
     return think, round(score, 2)
 
-def build_node1_payload(prompt: str, enable_thinking: bool = False, sys_prefix: str = None) -> Dict[str, Any]:
+
+def build_node1_payload(
+    prompt: str,
+    enable_thinking: bool = False,
+    sys_prefix: str = None,
+    history: Optional[List[Dict[str, str]]] = None,
+    ctx_tokens: int = 4096,
+    reserve_tokens: int = 256,
+) -> Dict[str, Any]:
     """
-    Формирует ChatML-запрос для llama-server на Node-1 (:8080).
-    При enable_thinking=False вставляет пустой блок <think>\\n</think>\\n для Zero-CoT инференса.
+    Формирует ChatML-запрос для llama-server на Node-1 (:8080) со скользящим окном истории
+    (по схеме Lyra build_prompt): при нехватке бюджета отбрасываются старые пары целиком,
+    а системный промпт остаётся неизменным в начале для максимального попадания в KV-кэш.
     """
     if sys_prefix is None:
-        sys_prefix = "<|im_start|>system\nТы ядро Triad-Omni. Отвечай кратко, технически точно и без воды.<|im_end|>\n"
-    if enable_thinking:
-        user_part = f"<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
-    else:
-        user_part = f"<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n<think>\n</think>\n"
+        sys_prefix = f"<|im_start|>system\n{_SYSTEM_PROMPT_STATIC}<|im_end|>\n"
+
+    budget = max(512, int(ctx_tokens) - int(reserve_tokens) - 64)
+    hist = [dict(t) for t in (history or []) if isinstance(t, dict) and t.get("role") in ("user", "assistant") and t.get("content")]
+
+    def _render(h_list: List[Dict[str, str]], u_text: str) -> str:
+        parts = [sys_prefix]
+        for turn in h_list:
+            role = turn["role"]
+            content = _strip_thinking_prefix(turn["content"])
+            # Компактим длинные старые реплики истории, чтобы не забивать 6 tok/s prefill
+            if len(content) > 600:
+                content = content[:600].rstrip() + "..."
+            parts.append(f"<|im_start|>{role}\n{content}<|im_end|>\n")
+        if enable_thinking:
+            parts.append(f"<|im_start|>user\n{u_text}<|im_end|>\n<|im_start|>assistant\n")
+        else:
+            parts.append(f"<|im_start|>user\n{u_text}<|im_end|>\n<|im_start|>assistant\n<think>\n</think>\n")
+        return "".join(parts)
+
+    rendered = _render(hist, prompt)
+    while _est_tokens(rendered) > budget and len(hist) >= 2:
+        hist = hist[2:]
+        rendered = _render(hist, prompt)
+    if _est_tokens(rendered) > budget and hist:
+        hist = []
+        rendered = _render(hist, prompt)
+
     return {
-        "prompt": sys_prefix + user_part,
-        "n_predict": 128,
-        "temperature": 0.2,
+        "prompt": rendered,
+        "n_predict": int(reserve_tokens),
+        "temperature": 0.1 if not enable_thinking else 0.2,
+        "top_k": 20,
+        "top_p": 0.8,
+        "min_p": 0.08,
+        "repeat_penalty": 1.03,
+        "repeat_last_n": 64,
         "cache_prompt": True,
-        "stop": ["<|im_end|>", "<|endoftext|>"]
+        "chat_template_kwargs": {"enable_thinking": bool(enable_thinking)},
+        "stop": ["<|im_end|>", "<|endoftext|>", "<|im_start|>", "</s>"],
     }
+
+_ACTIVE_NODE1_META_LOCK = threading.Lock()
+_ACTIVE_NODE1_REQ = {"resp": None, "cancel_ev": None}
+_EVAL_EWMA = 10.0  # tok/s baseline for idle_budget = max(12, 4 / eval_ewma)
+
+def preempt_active_node1() -> bool:
+    """Latest-wins: отменяет активный запрос на Node-1, закрывая сокет к llama-server."""
+    with _ACTIVE_NODE1_META_LOCK:
+        ev = _ACTIVE_NODE1_REQ.get("cancel_ev")
+        resp = _ACTIVE_NODE1_REQ.get("resp")
+        did = False
+        if ev is not None:
+            ev.set()
+            did = True
+        if resp is not None:
+            try:
+                resp.close()
+                did = True
+            except Exception:
+                pass
+        _ACTIVE_NODE1_REQ["resp"] = None
+        _ACTIVE_NODE1_REQ["cancel_ev"] = None
+        return did
 
 # --- 3. Телеметрия и Светофор ---
 
@@ -403,6 +551,8 @@ def check_node3_active() -> bool:
     return True
 
 def find_live_node2_url() -> Tuple[str, bool]:
+    if CLUSTER_MODE == "duo":
+        return "", False
     candidates = [
         os.environ.get("NODE2_LFM"),
         "http://192.168.31.57:8081",
@@ -655,41 +805,49 @@ def get_cluster_status_sync(local_only: bool = False) -> Dict[str, Any]:
             n1_ok = check_node_sync(NODE1_URL, 0.5)
             _last_known_telemetry["node1"]["ok"] = n1_ok
 
-    # Node-2 (Nord N10 5G)
-    if local_node == "node2":
+    # Node-2 (Nord N10 5G) — пропускаем в режиме duo, чтобы не тратить 1.3с на мёртвый таймаут
+    if CLUSTER_MODE == "duo":
+        _last_known_telemetry["node2"]["ok"] = False
+    elif local_node == "node2":
         n2_ok = True
     else:
-        n2_url = "http://192.168.31.57:8080"
-        try:
-            req2 = urllib.request.Request(f"{n2_url}/api/cluster/status?local=1", headers={"User-Agent": "TriadRouter", "X-Cluster-Local": "1"})
-            with urllib.request.urlopen(req2, timeout=0.8) as resp:
-                d2 = json.loads(resp.read().decode("utf-8"))
-                bat_c = d2.get("battery")
-                temp_s = d2.get("temp")
-                pm = d2.get("power_mode")
-                soc_t = float(d2.get("soc_temp", 24.0))
-                _last_known_telemetry["node2"] = {
-                    "battery": bat_c or _last_known_telemetry["node2"]["battery"],
-                    "temp": temp_s or _last_known_telemetry["node2"]["temp"],
-                    "power_mode": pm or _last_known_telemetry["node2"]["power_mode"],
-                    "bypass": d2.get("bypass", False),
-                    "soc_temp": soc_t,
-                    "ok": True,
-                    "ts": now_m
-                }
-                n2_ok = True
-        except Exception:
-            n2_ok = check_node_sync("http://192.168.31.57:8081", 0.5)
-            _last_known_telemetry["node2"]["ok"] = n2_ok
+        if (now_m - float(_last_known_telemetry["node2"].get("ts", 0))) < 5.0:
+            n2_ok = bool(_last_known_telemetry["node2"].get("ok"))
+        else:
+            n2_url = "http://192.168.31.57:8080"
+            try:
+                req2 = urllib.request.Request(f"{n2_url}/api/cluster/status?local=1", headers={"User-Agent": "TriadRouter", "X-Cluster-Local": "1"})
+                with urllib.request.urlopen(req2, timeout=0.6) as resp:
+                    d2 = json.loads(resp.read().decode("utf-8"))
+                    bat_c = d2.get("battery")
+                    temp_s = d2.get("temp")
+                    pm = d2.get("power_mode")
+                    soc_t = float(d2.get("soc_temp", 24.0))
+                    _last_known_telemetry["node2"] = {
+                        "battery": bat_c or _last_known_telemetry["node2"]["battery"],
+                        "temp": temp_s or _last_known_telemetry["node2"]["temp"],
+                        "power_mode": pm or _last_known_telemetry["node2"]["power_mode"],
+                        "bypass": d2.get("bypass", False),
+                        "soc_temp": soc_t,
+                        "ok": True,
+                        "ts": now_m
+                    }
+                    n2_ok = True
+            except Exception:
+                n2_ok = check_node_sync("http://192.168.31.57:8081", 0.4)
+                _last_known_telemetry["node2"]["ok"] = n2_ok
+                _last_known_telemetry["node2"]["ts"] = now_m
 
     # Node-3 (Redmi Note 4 Hub)
     if local_node == "node3":
         n3_ok = True
+    elif (now_m - float(_last_known_telemetry["node3"].get("ts", 0))) < 5.0:
+        n3_ok = bool(_last_known_telemetry["node3"].get("ok"))
     else:
         n3_url = "http://192.168.31.48:8000"
         try:
             req3 = urllib.request.Request(f"{n3_url}/api/cluster/status?local=1", headers={"User-Agent": "TriadRouter", "X-Cluster-Local": "1"})
-            with urllib.request.urlopen(req3, timeout=0.8) as resp:
+            with urllib.request.urlopen(req3, timeout=0.6) as resp:
                 d3 = json.loads(resp.read().decode("utf-8"))
                 if "battery" in d3 and isinstance(d3["battery"], dict):
                     bat_c = d3["battery"].get("capacity")
@@ -711,8 +869,9 @@ def get_cluster_status_sync(local_only: bool = False) -> Dict[str, Any]:
                 }
                 n3_ok = True
         except Exception:
-            n3_ok = check_node_sync("http://192.168.31.48:8000", 0.5)
+            n3_ok = check_node_sync("http://192.168.31.48:8000", 0.4)
             _last_known_telemetry["node3"]["ok"] = n3_ok
+            _last_known_telemetry["node3"]["ts"] = now_m
 
     # Формируем объекты Thermal Guard
     n1_thermal = update_node_thermal_guard("node1", _last_known_telemetry["node1"]["soc_temp"])
@@ -837,7 +996,7 @@ HTML_HUD = """<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Triad-Omni v5.1: Пульт Управления (Apple Light)</title>
+<title>Duo Omni v5.1: Пульт Управления (Apple Light)</title>
 <style>
   :root {
     --bg: #f5f5f7;
@@ -859,7 +1018,7 @@ HTML_HUD = """<!DOCTYPE html>
     background: var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-    padding: 24px 16px;
+    padding: 24px 16px calc(24px + env(safe-area-inset-bottom, 0px));
     line-height: 1.5;
     letter-spacing: -0.012em;
   }
@@ -953,7 +1112,7 @@ HTML_HUD = """<!DOCTYPE html>
 <div class="hud-container">
   <header>
     <div class="badge-lan">LAN: 192.168.1.4:8000 (100% OFFLINE)</div>
-    <h1>TRIAD-OMNI v5.1 CLUSTER HUD</h1>
+    <h1>DUO OMNI v5.1 CLUSTER HUD</h1>
     <p style="color:var(--sub); font-size:14px; margin-bottom:12px;">Живой светофор узлов и автономный пульт управления</p>
   </header>
 
@@ -982,7 +1141,7 @@ HTML_HUD = """<!DOCTYPE html>
   <!-- Интерактивный чат с кластером и нейросетью -->
   <div style="background:var(--card-bg); border:1px solid var(--border); box-shadow:var(--card-shadow); border-radius:18px; padding:18px 20px; margin-bottom:16px;">
     <h3 style="font-size:16px; font-weight:700; color:var(--text); margin-bottom:4px; display:flex; align-items:center; gap:8px;">
-      <span>💬</span> Чат с нейросетью Triad-Omni:
+      <span>💬</span> Чат с нейросетью Duo Omni:
     </h3>
     <p style="font-size:12.5px; color:var(--sub); margin-bottom:10px;">
       Мгновенный ответ: Fast-Path / RAG (&lt;1 мс) или 9B-мозг Qwen3.5 (:8080)
@@ -1022,7 +1181,7 @@ HTML_HUD = """<!DOCTYPE html>
       <div class="status-pill pill-green" id="pillNode1">🟢 ONLINE</div>
     </div>
 
-    <div class="node-card" id="cardNode2">
+    <div class="node-card" id="cardNode2" style="display:none;">
       <div class="node-info">
         <h3>OnePlus Nord N10 5G (Node-2 Reflex)</h3>
         <p>Qwen2.5-3B @ :8081 | BGE-M3 @ :8082 | SD690</p>
@@ -1032,8 +1191,8 @@ HTML_HUD = """<!DOCTYPE html>
 
     <div class="node-card" id="cardNode3">
       <div class="node-info">
-        <h3>Redmi Note 4 (Node-3 Hub)</h3>
-        <p>Fast-Path Router v5.0 @ :8000 | SD625 Li-poly Battery Guard</p>
+        <h3>Redmi Note 4 (Node-2 Master Hub)</h3>
+        <p>Fast-Path Router v5.0 @ :8000 | DC-DC Battery Guard</p>
       </div>
       <div class="status-pill pill-red" id="pillNode3">🔴 OFFLINE</div>
     </div>
@@ -1181,8 +1340,8 @@ async function shareToGoogleDrive() {
   if (navigator.share) {
     try {
       await navigator.share({
-        title: 'Triad-Omni Backup',
-        text: 'Резервная копия кластера Triad-Omni: ' + latestBackupName,
+        title: 'Duo Omni Backup',
+        text: 'Резервная копия кластера Duo Omni: ' + latestBackupName,
         url: window.location.origin + latestBackupUrl
       });
     } catch(e) {
@@ -1214,27 +1373,61 @@ async function runDiagnose() {
   }
 }
 
+let isGeneratingQuery = false;
+let activeQueryCtrl = null;
+function stopUserQuery() {
+  if (activeQueryCtrl) { activeQueryCtrl.abort(); activeQueryCtrl = null; }
+  fetch('/cancel', { method: 'POST', body: '{}' }).catch(() => {});
+}
+window.addEventListener('pagehide', () => {
+  if (isGeneratingQuery && navigator.sendBeacon) navigator.sendBeacon('/cancel', '{}');
+});
 async function sendUserQuery() {
+  if (isGeneratingQuery) stopUserQuery();
   const inp = document.getElementById('userPromptInput');
   const box = document.getElementById('queryResultBox');
   const text = inp.value.trim();
   if (!text) return;
+  isGeneratingQuery = true;
   box.style.display = 'block';
-  box.innerHTML = '⏳ <i>Маршрутизация запроса через Triad-Omni...</i>';
+  box.innerHTML = '⏳ <i>Стриминг Duo Omni...</i> <button onclick="stopUserQuery()" style="margin-left:8px;padding:2px 8px;cursor:pointer;">⏹</button><div id="sseOut" style="margin-top:6px;"></div>';
+  const sseOut = document.getElementById('sseOut');
+  const ctrl = new AbortController();
+  activeQueryCtrl = ctrl;
+  let acc = '';
   try {
-    const res = await fetch('/api/query', {
+    const res = await fetch('/api/query/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: text })
+      body: JSON.stringify({ prompt: text, stream: true }),
+      signal: ctrl.signal
     });
-    const d = await res.json();
-    if (d.response) {
-      box.innerHTML = `<div style="font-size:12px; color:var(--sub); margin-bottom:6px;"><b>${d.tier}</b> | Задержка: <b>${d.latency_ms} мс</b></div>` + formatMarkdown(d.response);
-    } else {
-      box.innerText = 'Ошибка: ' + (d.error || 'Сбой ответа');
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop() || '';
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        try {
+          const ev = JSON.parse(line.slice(6));
+          if (ev.token) { acc += ev.token; sseOut.innerHTML = formatMarkdown(acc); }
+          if (ev.done) {
+            const meta = `<div style="font-size:12px; color:var(--sub); margin-bottom:6px;"><b>${ev.tier || 'SSE'}</b> | Задержка: <b>${ev.latency_ms || 0} мс</b>${ev.error ? ' | ⚠️ ' + ev.error : ''}</div>`;
+            box.innerHTML = meta + formatMarkdown(acc || (ev.error ? ('Ошибка: ' + ev.error) : ''));
+          }
+        } catch(_) {}
+      }
     }
   } catch(e) {
-    box.innerText = 'Ошибка сети: ' + e;
+    box.innerText = e.name === 'AbortError' ? '⏹ Запрос отменён' : ('Ошибка сети: ' + e);
+  } finally {
+    activeQueryCtrl = null;
+    isGeneratingQuery = false;
   }
 }
 
@@ -2255,8 +2448,9 @@ def create_local_backup() -> Dict[str, Any]:
 # --- 5. Fast-Path Harness Tool Executor (< 1 мс) ---
 
 class _HtmlTextExtractor(HTMLParser):
-    """Вырезает служебные теги и извлекает чистый текст без сторонних библиотек."""
-    SKIP_TAGS = {"script", "style", "noscript", "nav", "footer", "header", "svg", "iframe"}
+    """Вырезает служебные/навигационные теги и извлекает чистые абзацы без сторонних библиотек."""
+    SKIP_TAGS = {"script", "style", "noscript", "nav", "footer", "header", "svg", "iframe", "aside", "form", "button", "menu", "dialog", "template"}
+    BLOCK_TAGS = {"p", "div", "li", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "blockquote", "pre", "article", "section", "br"}
 
     def __init__(self):
         super().__init__()
@@ -2264,49 +2458,512 @@ class _HtmlTextExtractor(HTMLParser):
         self._parts: List[str] = []
 
     def handle_starttag(self, tag, attrs):
-        if tag.lower() in self.SKIP_TAGS:
+        t = tag.lower()
+        if t in self.SKIP_TAGS:
             self._skip_depth += 1
+        elif self._skip_depth == 0 and t in self.BLOCK_TAGS:
+            self._parts.append("\n")
 
     def handle_endtag(self, tag):
-        if tag.lower() in self.SKIP_TAGS and self._skip_depth > 0:
+        t = tag.lower()
+        if t in self.SKIP_TAGS and self._skip_depth > 0:
             self._skip_depth -= 1
+        elif self._skip_depth == 0 and t in self.BLOCK_TAGS:
+            self._parts.append("\n")
 
     def handle_data(self, data):
         if self._skip_depth == 0 and data:
             self._parts.append(data)
 
+    def get_paragraphs(self) -> List[str]:
+        raw = html.unescape("".join(self._parts))
+        noise_re = re.compile(
+            r"(cookie|куки|политика конфиденциальности|согласие на обработку|войти|регистрация|подписаться|реклама|все права защищены)",
+            re.I,
+        )
+        paras: List[str] = []
+        seen = set()
+        for line in raw.splitlines():
+            clean_line = re.sub(r"\s+", " ", line).strip()
+            if len(clean_line) < 28:
+                continue
+            if len(clean_line) < 120 and noise_re.search(clean_line):
+                continue
+            key = clean_line[:80].lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            paras.append(clean_line)
+        return paras
+
     def get_text(self) -> str:
+        paras = self.get_paragraphs()
+        if paras:
+            return "\n".join(paras)
         raw = html.unescape(" ".join(self._parts))
         return re.sub(r"\s+", " ", raw).strip()
 
 
-def _http_get_bytes(url: str, timeout: float = 4.0, max_bytes: int = 131072, data: bytes = None) -> bytes:
-    headers = {"User-Agent": "TriadOmni/5.0 (Android 15; M2007J3SY)"}
+_WIKI_UA = "TriadOmniEdge/5.3 (https://localhost; contact@triadomni.local) Python-urllib/3"
+_BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+_WEB_CACHE_LOCK = threading.Lock()
+_WEB_SEARCH_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_WEB_CACHE_TTL = 300.0
+_STOP_TERMS = {
+    "что", "кто", "где", "как", "когда", "почему", "зачем", "какой", "какая", "какие", "какое", "каком", "каких",
+    "сколько", "такое", "такой", "такая", "прямо", "моей", "своей",
+    "это", "или", "для", "про", "при", "без", "под", "над", "между", "через",
+    "найди", "поищи", "погугли", "загугли", "интернет", "интернете", "интернету", "сети", "сайте",
+    "расскажи", "покажи", "объясни", "подскажи", "скажи", "сегодня", "сейчас",
+    "what", "who", "where", "how", "when", "why", "the", "and", "for", "with", "from",
+}
+
+
+def _is_safe_public_url(url: str) -> bool:
+    import ipaddress, socket
+    try:
+        parsed = urllib.parse.urlparse(url)
+        if parsed.scheme not in ("http", "https"):
+            return False
+        host = (parsed.hostname or "").strip().lower()
+        if not host or host in ("localhost", "127.0.0.1", "0.0.0.0", "::1") or host.endswith((".local", ".internal")):
+            return False
+        try:
+            ip = ipaddress.ip_address(host)
+            return not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast)
+        except ValueError:
+            pass
+        for info in socket.getaddrinfo(host, None, type=socket.SOCK_STREAM):
+            ip_s = info[4][0].split("%")[0]
+            ip_obj = ipaddress.ip_address(ip_s)
+            if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local or ip_obj.is_reserved or ip_obj.is_multicast:
+                return False
+        return True
+    except Exception:
+        return False
+
+
+def _decompress_http_bytes(raw: bytes, content_encoding: str) -> bytes:
+    import gzip, zlib
+    enc = (content_encoding or "").lower()
+    if "gzip" in enc or raw[:2] == b"\x1f\x8b":
+        try:
+            return gzip.decompress(raw)
+        except Exception:
+            pass
+    if "deflate" in enc:
+        try:
+            return zlib.decompress(raw)
+        except Exception:
+            try:
+                return zlib.decompress(raw, -zlib.MAX_WBITS)
+            except Exception:
+                pass
+    return raw
+
+
+def _decode_http_bytes(raw: bytes, content_type: str = "") -> str:
+    m_hdr = re.search(r"charset=([a-zA-Z0-9_\-]+)", content_type or "", re.I)
+    if m_hdr:
+        try:
+            return raw.decode(m_hdr.group(1), errors="replace")
+        except Exception:
+            pass
+    head_ascii = raw[:2048].decode("ascii", errors="ignore")
+    m_meta = re.search(r"<meta[^>]+charset=['\"]?\s*([a-zA-Z0-9_\-]+)", head_ascii, re.I)
+    if m_meta:
+        try:
+            return raw.decode(m_meta.group(1), errors="replace")
+        except Exception:
+            pass
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        try:
+            return raw.decode("cp1251", errors="replace")
+        except Exception:
+            return raw.decode("utf-8", errors="ignore")
+
+
+def _http_get_bytes(url: str, timeout: float = 4.0, max_bytes: int = 131072, data: bytes = None, extra_headers: Optional[Dict[str, str]] = None) -> bytes:
+    headers = {
+        "User-Agent": _BROWSER_UA,
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.9,*/*;q=0.8",
+        "Accept-Language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
+        "Accept-Encoding": "gzip, deflate",
+    }
+    if extra_headers:
+        headers.update(extra_headers)
     req = urllib.request.Request(url, data=data, headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read(max_bytes)
+        raw = resp.read(max_bytes)
+        return _decompress_http_bytes(raw, resp.headers.get("Content-Encoding", ""))
 
 
-def _search_wikipedia(query: str, lang: str = "ru") -> List[Dict[str, str]]:
-    q_wiki = urllib.parse.urlencode({"action": "opensearch", "search": query, "limit": 1, "format": "json"})
-    raw_wiki = _http_get_bytes(f"https://{lang}.wikipedia.org/w/api.php?{q_wiki}", timeout=3.5, max_bytes=32768)
-    wiki_data = json.loads(raw_wiki.decode("utf-8", errors="ignore"))
-    if len(wiki_data) >= 4 and wiki_data[1]:
-        title = wiki_data[1][0]
-        page_url = wiki_data[3][0] if wiki_data[3] else ""
-        slug = urllib.parse.quote(title.replace(" ", "_"))
-        raw_sum = _http_get_bytes(f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{slug}", timeout=3.5, max_bytes=32768)
-        sum_json = json.loads(raw_sum.decode("utf-8", errors="ignore"))
-        extract = str(sum_json.get("extract", ""))[:450]
-        if extract:
-            return [{"title": title, "url": page_url, "snippet": extract}]
-    return []
+def _http_fetch_text(url: str, timeout: float = 4.5, max_bytes: int = 262144, extra_headers: Optional[Dict[str, str]] = None) -> Tuple[str, str, str]:
+    if not _is_safe_public_url(url):
+        raise ValueError(f"Blocked non-public URL: {url}")
+    parsed_h = (urllib.parse.urlparse(url).hostname or "").lower()
+    ua = _WIKI_UA if ("wikipedia.org" in parsed_h or "wikimedia.org" in parsed_h) else _BROWSER_UA
+    headers = {
+        "User-Agent": ua,
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.9,*/*;q=0.8",
+        "Accept-Language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
+        "Accept-Encoding": "gzip, deflate",
+    }
+    if extra_headers:
+        headers.update(extra_headers)
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        final_url = resp.geturl() or url
+        if final_url != url and not _is_safe_public_url(final_url):
+            raise ValueError(f"Blocked redirect target: {final_url}")
+        ctype = resp.headers.get("Content-Type", "")
+        if ctype and not any(t in ctype.lower() for t in ("text/", "json", "xml", "xhtml", "javascript")):
+            raise ValueError(f"Unsupported Content-Type: {ctype}")
+        raw = resp.read(max_bytes)
+        raw = _decompress_http_bytes(raw, resp.headers.get("Content-Encoding", ""))
+        return _decode_http_bytes(raw, ctype), ctype, final_url
+
+
+_STEM_TIME_SKIP = {"сейчас", "сегодня", "теперь", "ныне", "сегодн", "актуальн", "последн", "новост", "свеж", "происход"}
+_CITY_STEM_ALIASES = {
+    "питер": ["петербург", "спб"],
+    "питере": ["петербург", "спб"],
+    "спб": ["петербург", "питер"],
+    "екб": ["екатеринбург"],
+    "мск": ["москв"],
+    "нск": ["новосибирск"],
+}
+
+
+def _query_stems(query: str) -> List[str]:
+    words = re.findall(r"[а-яёa-z0-9]{3,}", (query or "").lower())
+    stems: List[str] = []
+    for w in words:
+        if w in _STOP_TERMS or w in _STEM_TIME_SKIP:
+            continue
+        stems.append(w)
+        if len(w) >= 5:
+            stems.append(w[:4])
+        for alias_key, extra in _CITY_STEM_ALIASES.items():
+            if w.startswith(alias_key):
+                stems.extend(extra)
+    # Убираем дубли с сохранением порядка
+    return list(dict.fromkeys(stems))
+
+
+def _relevance_score(text: str, stems: List[str]) -> int:
+    if not stems:
+        return 1
+    low = (text or "").lower()
+    latin_or_num = [s for s in stems if re.match(r"^[a-z0-9]{3,}$", s) and s not in ("спб",)]
+    if latin_or_num and not any(s in low for s in latin_or_num):
+        return 0
+    return sum(1 for s in stems if s in low)
+
+
+def _is_captcha_page(body: str) -> bool:
+    low = (body or "").lower()
+    markers = (
+        "anomaly-modal", "unfortunately, bots use duckduckgo", "select all squares",
+        "smartcaptcha", "anubis_version", "cf-browser-verification", "g-recaptcha",
+        "are you a robot", "verify you are human", "podtverdite, chto vy ne robot",
+    )
+    return any(m in low for m in markers)
+
+
+def _decode_ddg_url(raw_url: str) -> str:
+    if raw_url.startswith("//"):
+        raw_url = "https:" + raw_url
+    if "duckduckgo.com/l/?" in raw_url and "uddg=" in raw_url:
+        try:
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(raw_url).query)
+            if qs.get("uddg"):
+                return qs["uddg"][0]
+        except Exception:
+            pass
+    return raw_url
+
+
+def _decode_bing_url(raw_url: str) -> str:
+    if "bing.com/ck/a" in raw_url and "&u=" in raw_url:
+        try:
+            import base64
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(raw_url).query)
+            u_val = (qs.get("u") or [""])[0]
+            if u_val.startswith("a1"):
+                b64 = u_val[2:]
+                b64 += "=" * ((4 - len(b64) % 4) % 4)
+                return base64.urlsafe_b64decode(b64).decode("utf-8", errors="ignore")
+        except Exception:
+            pass
+    return raw_url
+
+
+def _search_ddg_lite(query: str, max_results: int = 3) -> List[Dict[str, str]]:
+    """Веб-поиск через DuckDuckGo Lite с мгновенным отсечением капч и фильтрацией по релевантности."""
+    q_enc = urllib.parse.urlencode({"q": query})
+    raw = _http_get_bytes(
+        f"https://lite.duckduckgo.com/lite/?{q_enc}",
+        timeout=6.0,
+        max_bytes=131072,
+        extra_headers={"User-Agent": _BROWSER_UA, "Accept-Language": "ru-RU,ru;q=0.9,en;q=0.8"},
+    )
+    body = _decode_http_bytes(raw)
+    if _is_captcha_page(body):
+        return []
+    stems = _query_stems(query)
+    items: List[Dict[str, str]] = []
+    # Парсим ссылки и ближайшие сниппеты попарно
+    link_re = re.compile(r"<a[^>]*href=['\"]([^'\"]+)['\"][^>]*class=['\"]result-link['\"][^>]*>(.*?)</a>", re.S | re.I)
+    snip_re = re.compile(r"<td[^>]*class=['\"]result-snippet['\"][^>]*>(.*?)</td>", re.S | re.I)
+    matches = list(link_re.finditer(body))
+    for i, m in enumerate(matches):
+        if len(items) >= max_results:
+            break
+        href = _decode_ddg_url(html.unescape(m.group(1)))
+        title = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", m.group(2)))).strip()
+        end_pos = matches[i + 1].start() if i + 1 < len(matches) else min(len(body), m.end() + 1800)
+        chunk = body[m.end():end_pos]
+        sm = snip_re.search(chunk)
+        snippet = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", sm.group(1)))).strip() if sm else ""
+        if (title or snippet) and _relevance_score(f"{title} {snippet} {href}", stems) > 0:
+            items.append({"title": title[:120], "url": href, "snippet": snippet[:450]})
+    return items
+
+
+def _search_bing_html(query: str, max_results: int = 3) -> List[Dict[str, str]]:
+    """Парсит органическую выдачу Bing HTML с жёстким анти-ханипот фильтром по совпадению термов."""
+    q_enc = urllib.parse.urlencode({"q": query, "setlang": "ru", "cc": "RU"})
+    body, _, _ = _http_fetch_text(f"https://www.bing.com/search?{q_enc}", timeout=6.0, max_bytes=163840)
+    if _is_captcha_page(body):
+        return []
+    stems = _query_stems(query)
+    blocks = re.findall(r'<li class="b_algo"[^>]*>(.*?)</li>', body, re.S)
+    items: List[Dict[str, str]] = []
+    for blk in blocks:
+        m = re.search(r'<h2[^>]*>.*?<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>', blk, re.S)
+        if not m:
+            m = re.search(r'<a[^>]*href="([^"]+)"[^>]*>.*?<h2[^>]*>(.*?)</h2>', blk, re.S)
+        if not m:
+            continue
+        url = _decode_bing_url(html.unescape(m.group(1)))
+        title = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", m.group(2)))).strip()
+        snip_m = re.search(r'<p[^>]*>(.*?)</p>', blk, re.S)
+        if not snip_m:
+            snip_m = re.search(r'<div class="b_caption"[^>]*>(.*?)</div>', blk, re.S)
+        snippet = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", snip_m.group(1)))).strip() if snip_m else ""
+        # Анти-ханипот: блокируем мусорные выдачи без единого совпадения со словами запроса
+        score = _relevance_score(f"{title} {snippet} {url}", stems)
+        if score <= 0:
+            continue
+        items.append({"title": title[:120], "url": url, "snippet": snippet[:450], "_score": score})
+    items.sort(key=lambda x: x.get("_score", 0), reverse=True)
+    for it in items:
+        it.pop("_score", None)
+    return items[:max_results]
+
+
+def _search_wikipedia(query: str, lang: str = "ru", max_results: int = 2) -> List[Dict[str, str]]:
+    """Однопроходный поиск Википедии (generator=search + extracts) с валидным Wikimedia User-Agent."""
+    clean_q = re.sub(
+        r"^(кто такой|кто такая|что такое|найди|расскажи про|когда был|где находится|загугли|погугли|почему|зачем|как работает|как устроен|объясни)\s+",
+        "", query, flags=re.I
+    ).strip() or query.strip()
+    params = urllib.parse.urlencode({
+        "action": "query",
+        "generator": "search",
+        "gsrsearch": clean_q,
+        "gsrlimit": max_results,
+        "prop": "extracts|info",
+        "inprop": "url",
+        "exintro": 1,
+        "explaintext": 1,
+        "exchars": 550,
+        "format": "json",
+    })
+    raw = _http_get_bytes(
+        f"https://{lang}.wikipedia.org/w/api.php?{params}",
+        timeout=3.5,
+        max_bytes=65536,
+        extra_headers={"User-Agent": _WIKI_UA},
+    )
+    data = json.loads(raw.decode("utf-8", errors="ignore"))
+    pages = list((data.get("query") or {}).get("pages", {}).values())
+    pages.sort(key=lambda p: p.get("index", 999))
+    stems = _query_stems(clean_q)
+    items: List[Dict[str, str]] = []
+    for p in pages:
+        title = str(p.get("title", "")).strip()
+        extract = re.sub(r"\s+", " ", str(p.get("extract", ""))).strip()
+        page_url = str(p.get("fullurl") or f"https://{lang}.wikipedia.org/wiki/{urllib.parse.quote(title.replace(' ', '_'))}")
+        if extract and _relevance_score(f"{title} {extract}", stems) > 0:
+            items.append({"title": title[:120], "url": page_url, "snippet": extract[:500]})
+    return items[:max_results]
+
+
+def _search_habr_rss(query: str, max_results: int = 3) -> List[Dict[str, str]]:
+    """Поиск технических статей через Habr RSS Search (без JS и капч)."""
+    import xml.etree.ElementTree as ET
+    clean_q = " ".join(_query_stems(query)[:5]) or query
+    q_enc = urllib.parse.urlencode({"q": clean_q, "target_type": "posts", "order": "relevance"})
+    txt, _, _ = _http_fetch_text(f"https://habr.com/ru/rss/search/?{q_enc}", timeout=4.0, max_bytes=131072)
+    root = ET.fromstring(txt.encode("utf-8", errors="ignore"))
+    stems = _query_stems(query)
+    items: List[Dict[str, str]] = []
+    for it in root.findall(".//item")[:10]:
+        title = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", it.findtext("title") or ""))).strip()
+        desc = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", it.findtext("description") or ""))).strip()
+        link = (it.findtext("link") or "").strip()
+        if title and _relevance_score(f"{title} {desc}", stems) > 0:
+            items.append({"title": title[:120], "url": link, "snippet": desc[:450]})
+        if len(items) >= max_results:
+            break
+    return items
+
+
+def _search_news_rss(query: str, max_results: int = 3) -> List[Dict[str, str]]:
+    """Быстрый парсер RSS-лент новостей (РИА, Хабр, iXBT, 4PDA) с фильтрацией по ключевым словам."""
+    import xml.etree.ElementTree as ET
+    q_low = (query or "").lower()
+    feeds = [
+        ("Хабр", "https://habr.com/ru/rss/news/?fl=ru"),
+        ("РИА Новости", "https://ria.ru/export/rss2/archive/index.xml"),
+    ]
+    if any(k in q_low for k in ("смартфон", "телефон", "android", "андроид", "xiaomi", "4pda", "желез", "процессор")):
+        feeds = [("4PDA", "https://4pda.to/feed/"), ("iXBT", "https://www.ixbt.com/export/news.rss")] + feeds
+    stems = _query_stems(query)
+    items: List[Dict[str, str]] = []
+    fallback_items: List[Dict[str, str]] = []
+    for src_name, url in feeds[:2]:
+        try:
+            txt, _, _ = _http_fetch_text(url, timeout=3.5, max_bytes=131072)
+            root = ET.fromstring(txt.encode("utf-8", errors="ignore"))
+            for it in root.findall(".//item")[:15]:
+                title = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", it.findtext("title") or ""))).strip()
+                desc = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", it.findtext("description") or ""))).strip()
+                link = (it.findtext("link") or "").strip()
+                if not title:
+                    continue
+                entry = {"title": f"[{src_name}] {title}"[:120], "url": link, "snippet": desc[:420]}
+                if len(fallback_items) < max_results:
+                    fallback_items.append(entry)
+                if _relevance_score(f"{title} {desc}", stems) > 0:
+                    items.append(entry)
+                    if len(items) >= max_results:
+                        return items
+        except Exception:
+            continue
+    return items if stems else (items or fallback_items)
+
+
+def _fetch_via_jina_reader(url: str, max_chars: int = 1500) -> str:
+    """Резервное чтение SPA/защищённых страниц через r.jina.ai в чистом Markdown."""
+    try:
+        jina_url = f"https://r.jina.ai/{url}"
+        raw = _http_get_bytes(
+            jina_url,
+            timeout=7.0,
+            max_bytes=131072,
+            extra_headers={"Accept": "text/plain, text/markdown;q=0.9"},
+        )
+        txt = _decode_http_bytes(raw)
+        txt = re.sub(r"\n{3,}", "\n\n", txt).strip()
+        if _is_captcha_page(txt):
+            return ""
+        return txt[:max_chars]
+    except Exception:
+        return ""
+
+
+def web_fetch(url: str, max_chars: int = 1500, query: str = "") -> Dict[str, Any]:
+    """Скачивает страницу (gzip + auto-charset + SSRF guard + r.jina.ai fallback), чистит HTML и отбирает абзацы."""
+    if not url or not url.startswith(("http://", "https://")):
+        return {"status": "error", "error": "URL должен начинаться с http:// или https://"}
+    last_err = ""
+    final_url = url
+    try:
+        body, _, final_url = _http_fetch_text(url, timeout=6.0, max_bytes=262144)
+        if _is_captcha_page(body):
+            last_err = "Страница защищена анти-бот капчей"
+        else:
+            extractor = _HtmlTextExtractor()
+            extractor.feed(body)
+            paras = extractor.get_paragraphs()
+            if not paras:
+                text = extractor.get_text()[:max_chars]
+            else:
+                stems = _query_stems(query)
+                if stems:
+                    scored = []
+                    for idx, p in enumerate(paras):
+                        rel = _relevance_score(p, stems)
+                        length_bonus = 1 if 60 <= len(p) <= 600 else 0
+                        scored.append((rel * 10 + length_bonus, -idx, p))
+                    scored.sort(reverse=True)
+                    chosen: List[str] = []
+                    used = 0
+                    for _, _, p in scored:
+                        add_len = len(p) + (2 if chosen else 0)
+                        if used + add_len > max_chars and chosen:
+                            continue
+                        chosen.append(p[:max_chars - used] if not chosen else p)
+                        used += add_len
+                        if used >= max_chars - 80:
+                            break
+                    text = "\n".join(chosen)[:max_chars]
+                else:
+                    text = "\n".join(paras)[:max_chars]
+            if len(text.strip()) >= 120:
+                return {"status": "ok", "url": final_url, "chars": len(text), "text": text}
+            last_err = "Слишком мало текста в HTML (SPA)"
+    except Exception as e:
+        last_err = str(e)
+
+    jina_txt = _fetch_via_jina_reader(url, max_chars=max_chars)
+    if jina_txt:
+        return {"status": "ok", "url": final_url, "source": "r.jina.ai", "chars": len(jina_txt), "text": jina_txt}
+    return {"status": "error", "url": url, "error": last_err or "Не удалось прочитать страницу"}
 
 
 def web_search(query: str, max_results: int = 3) -> Dict[str, Any]:
-    """Лёгкий поиск без капч и API-ключей: SearXNG (если задан) -> DDG JSON -> Wikipedia -> GitHub."""
-    if not query:
+    """Параллельный веб-поиск с TTL-кэшем, анти-капча/ханипот фильтром и дочитыванием страниц."""
+    if not query or not str(query).strip():
         return {"status": "error", "error": "Пустой поисковый запрос"}
+    query = str(query).strip()
+
+    # 0. Прямой разбор URL из сообщения пользователя
+    m_url = re.search(r"(https?://[^\s<>'\"`]+)", query)
+    if m_url:
+        target_url = m_url.group(1).rstrip(").,;!?")
+        clean_q = query.replace(m_url.group(1), "").strip()
+        fetched = web_fetch(target_url, max_chars=1600, query=clean_q)
+        if fetched.get("status") == "ok" and fetched.get("text"):
+            return {
+                "status": "ok",
+                "source": "web_fetch",
+                "query": query,
+                "results": [{"title": target_url[:120], "url": fetched.get("url", target_url), "snippet": fetched["text"]}],
+            }
+        return {"status": "error", "error": fetched.get("error", "Не удалось прочитать URL")}
+
+    if re.search(r"\b(погод[а-яё]*|weather|прогноз\s+погоды)\b", query, re.I):
+        w_res = fetch_weather_fast(query, allow_web_fallback=False)
+        if w_res and w_res.get("status") == "ok":
+            return {
+                "status": "ok",
+                "source": w_res.get("source", "wttr.in"),
+                "query": query,
+                "results": [{"title": f"Погода ({w_res.get('area', '')})", "url": "https://wttr.in", "snippet": w_res.get("text", "")}],
+            }
+
+    cache_key = f"{query.lower()}::{max_results}"
+    now_m = time.monotonic()
+    with _WEB_CACHE_LOCK:
+        cached = _WEB_SEARCH_CACHE.get(cache_key)
+        if cached and (now_m - cached[0]) < _WEB_CACHE_TTL:
+            return dict(cached[1])
 
     searx_url = os.environ.get("SEARXNG_URL", "").strip().rstrip("/")
     if searx_url:
@@ -2323,80 +2980,184 @@ def web_search(query: str, max_results: int = 3) -> Dict[str, Any]:
                 for it in (data.get("results") or [])[:max_results]
             ]
             if items:
-                return {"status": "ok", "source": "searxng", "query": query, "results": items}
+                res = {"status": "ok", "source": "searxng", "query": query, "results": items}
+                with _WEB_CACHE_LOCK:
+                    _WEB_SEARCH_CACHE[cache_key] = (now_m, res)
+                return res
         except Exception:
             pass
 
-    errors = []
+    from concurrent.futures import ThreadPoolExecutor
+    errors: List[str] = []
+    stems = _query_stems(query)
+    q_low = query.lower()
+    is_news_q = bool(re.search(r"\b(новост[а-яё]*|свеж[а-яё]*|сводк[а-яё]*|дайджест|что\s+нового|происходит|сегодня|сейчас|последн[а-яё]*|актуальн[а-яё]*)\b", q_low))
+    is_code_q = bool(re.search(r"(github|repo|библиотек|код|python|vulkan|ncnn|llama|android|apk|c\+\+|rust|sdk|api|linux|termux|snapdragon|[a-z0-9]+[-_/][a-z0-9]+)", q_low))
+    matched_city_ru = ""
+    if is_news_q:
+        for k_city in _RU_CITY_ALIASES:
+            if re.search(rf"\b{re.escape(k_city)}\b", q_low):
+                matched_city_ru = "Санкт-Петербург" if k_city in ("питер", "питере", "спб", "санкт-петербурге") else k_city
+                break
 
-    # 1. DuckDuckGo Instant Answer JSON API
-    try:
+    def _run_ddg_api():
         q_ddg = urllib.parse.urlencode({"q": query, "format": "json", "no_html": 1, "skip_disambig": 1})
-        raw_ddg = _http_get_bytes(f"https://api.duckduckgo.com/?{q_ddg}", timeout=3.5, max_bytes=65536)
+        raw_ddg = _http_get_bytes(f"https://api.duckduckgo.com/?{q_ddg}", timeout=3.0, max_bytes=65536)
         ddg = json.loads(raw_ddg.decode("utf-8", errors="ignore"))
-        ddg_items: List[Dict[str, str]] = []
+        out: List[Dict[str, str]] = []
         if ddg.get("AbstractText"):
-            ddg_items.append({
-                "title": str(ddg.get("Heading", query))[:120],
-                "url": str(ddg.get("AbstractURL", "")),
-                "snippet": str(ddg.get("AbstractText", ""))[:450]
-            })
+            out.append({"title": str(ddg.get("Heading", query))[:120], "url": str(ddg.get("AbstractURL", "")), "snippet": str(ddg.get("AbstractText", ""))[:450]})
         for topic in ddg.get("RelatedTopics") or []:
-            if len(ddg_items) >= max_results:
+            if len(out) >= max_results:
                 break
             if isinstance(topic, dict) and topic.get("Text"):
-                ddg_items.append({
-                    "title": str(topic.get("Text", ""))[:80],
-                    "url": str(topic.get("FirstURL", "")),
-                    "snippet": str(topic.get("Text", ""))[:450]
-                })
-        if ddg_items:
-            return {"status": "ok", "source": "duckduckgo_api", "query": query, "results": ddg_items[:max_results]}
-    except Exception as e:
-        errors.append(f"ddg={e}")
+                out.append({"title": str(topic.get("Text", ""))[:80], "url": str(topic.get("FirstURL", "")), "snippet": str(topic.get("Text", ""))[:450]})
+        return ("duckduckgo_api", out)
 
-    # 2. Wikipedia OpenSearch + Summary (RU -> EN)
-    for lang in ("ru", "en"):
-        try:
-            wiki_items = _search_wikipedia(query, lang=lang)
-            if wiki_items:
-                return {"status": "ok", "source": f"wikipedia_{lang}", "query": query, "results": wiki_items}
-        except Exception as e:
-            errors.append(f"wiki_{lang}={e}")
+    def _run_wiki_all():
+        for lang in ("ru", "en"):
+            w = _search_wikipedia(query, lang=lang, max_results=max_results)
+            if w:
+                return (f"wikipedia_{lang}", w)
+        return ("wikipedia", [])
 
-    # 3. GitHub Repositories Search API (для кода, проектов, библиотек)
-    try:
+    def _run_github():
         q_gh = urllib.parse.urlencode({"q": query, "per_page": max_results})
-        raw_gh = _http_get_bytes(f"https://api.github.com/search/repositories?{q_gh}", timeout=3.5, max_bytes=65536)
+        raw_gh = _http_get_bytes(f"https://api.github.com/search/repositories?{q_gh}", timeout=3.0, max_bytes=65536)
         gh = json.loads(raw_gh.decode("utf-8", errors="ignore"))
-        gh_items = [
+        out = [
             {
                 "title": str(repo.get("full_name", ""))[:120],
                 "url": str(repo.get("html_url", "")),
-                "snippet": f"{repo.get('description') or ''} (stars: {repo.get('stargazers_count', 0)})"[:450]
+                "snippet": f"{repo.get('description') or ''} (stars: {repo.get('stargazers_count', 0)})"[:450],
             }
             for repo in (gh.get("items") or [])[:max_results]
         ]
-        if gh_items:
-            return {"status": "ok", "source": "github_api", "query": query, "results": gh_items}
-    except Exception as e:
-        errors.append(f"github={e}")
+        return ("github_api", out)
+
+    tasks = [
+        ("bing_html", lambda: ("bing_html", _search_bing_html(query, max_results=max_results))),
+        ("ddg_lite", lambda: ("duckduckgo_lite", _search_ddg_lite(query, max_results=max_results))),
+        ("ddg_api", _run_ddg_api),
+    ]
+    if not is_news_q:
+        tasks.insert(1, ("wiki", _run_wiki_all))
+    if is_news_q:
+        tasks.insert(0, ("news_rss", lambda: ("news_rss", _search_news_rss(query, max_results=max_results))))
+        if matched_city_ru:
+            tasks.insert(0, ("city_weather", lambda: ("wttr_live", (lambda w: [{"title": f"Погода сейчас ({matched_city_ru} / {w.get('area', matched_city_ru)})", "url": "https://wttr.in", "snippet": w.get("text", "")}] if w and w.get("status") == "ok" else [])(fetch_weather_fast(f"погода в {matched_city_ru}", allow_web_fallback=False)))))
+            tasks.insert(1, ("bing_city_news", lambda: ("bing_html", _search_bing_html(f"новости {matched_city_ru} сегодня", max_results=max_results))))
+    if is_code_q:
+        tasks.append(("habr_rss", lambda: ("habr_rss", _search_habr_rss(query, max_results=max_results))))
+        tasks.append(("github", _run_github))
+
+    collected: List[Tuple[int, str, Dict[str, str]]] = []
+    source_priority = {
+        "wttr_live": 7, "news_rss": 5, "bing_html": 4, "duckduckgo_lite": 4,
+        "wikipedia_ru": 3, "wikipedia_en": 3, "habr_rss": 3,
+        "duckduckgo_api": 2, "github_api": 1,
+    }
+    with ThreadPoolExecutor(max_workers=min(5, len(tasks))) as ex:
+        futs = [(name, ex.submit(fn)) for name, fn in tasks]
+        for name, fut in futs:
+            try:
+                src_tag, items = fut.result(timeout=7.5)
+                prio = source_priority.get(src_tag, 1)
+                for it in items:
+                    rel = _relevance_score(f"{it.get('title', '')} {it.get('snippet', '')}", stems)
+                    collected.append((rel * 10 + prio, src_tag, it))
+            except Exception as e:
+                errors.append(f"{name}={e}")
+
+    if collected:
+        collected.sort(key=lambda x: x[0], reverse=True)
+        seen_urls = set()
+        final_items: List[Dict[str, str]] = []
+        top_sources: List[str] = []
+        for _, src_tag, it in collected:
+            u = it.get("url") or it.get("title", "")
+            if u in seen_urls:
+                continue
+            seen_urls.add(u)
+            final_items.append(it)
+            if src_tag not in top_sources:
+                top_sources.append(src_tag)
+            if len(final_items) >= max_results:
+                break
+
+        # Дочитываем первую не-wiki страницу, если сниппет короткий (< 180 симв.)
+        if final_items:
+            first = final_items[0]
+            u0 = first.get("url", "")
+            if u0.startswith("http") and "wikipedia.org" not in u0 and "wttr.in" not in u0 and len(first.get("snippet", "")) < 180:
+                enriched = web_fetch(u0, max_chars=750, query=query)
+                if enriched.get("status") == "ok" and len(enriched.get("text", "")) > len(first.get("snippet", "")):
+                    first["snippet"] = enriched["text"]
+
+        res = {"status": "ok", "source": "+".join(top_sources[:2]), "query": query, "results": final_items}
+        with _WEB_CACHE_LOCK:
+            _WEB_SEARCH_CACHE[cache_key] = (now_m, res)
+        return res
 
     return {"status": "error", "error": f"Ничего не найдено ({'; '.join(errors) or 'empty'})"}
 
 
-def web_fetch(url: str, max_chars: int = 1500) -> Dict[str, Any]:
-    """Скачивает страницу с жёстким лимитом байт и очищает HTML для защиты KV-кэша."""
-    if not url or not url.startswith(("http://", "https://")):
-        return {"status": "error", "error": "URL должен начинаться с http:// или https://"}
+_RU_CITY_ALIASES = {
+    "самаре": "Samara", "самара": "Samara",
+    "москве": "Moscow", "москва": "Moscow",
+    "питере": "Saint Petersburg", "питер": "Saint Petersburg", "санкт-петербурге": "Saint Petersburg", "санкт-петербург": "Saint Petersburg", "спб": "Saint Petersburg",
+    "казани": "Kazan", "казань": "Kazan",
+    "екатеринбурге": "Yekaterinburg", "екб": "Yekaterinburg",
+    "новосибирске": "Novosibirsk", "нижнем новгороде": "Nizhny Novgorod",
+    "краснодаре": "Krasnodar", "сочи": "Sochi", "ростове": "Rostov-on-Don",
+    "уфе": "Ufa", "перми": "Perm", "воронеже": "Voronezh", "волгограде": "Volgograd",
+}
+
+
+def fetch_weather_fast(query: str, allow_web_fallback: bool = True) -> Optional[Dict[str, Any]]:
+    """Быстрый Tier 1 перехват погоды через wttr.in JSON с фоллбэком на web_search."""
+    q_clean = re.sub(r"[?!.,]+", " ", query).strip()
+    m = re.search(
+        r"(?:погод[а-яё]*|погрд[а-яё]*|weather|прогноз(?:\s+погоды)?)\s*(?:в|во|на|для|in|at|for)?\s*([a-zA-Zа-яА-ЯёЁ0-9\-\s]{2,40})?$",
+        q_clean,
+        re.I,
+    )
+    city_raw = (m.group(1) or "").strip() if m else ""
+    city_raw = re.sub(r"\b(сейчас|сегодня|завтра|на\s+улице|now|today)\b", "", city_raw, flags=re.I).strip()
+    city_norm = _RU_CITY_ALIASES.get(city_raw.lower(), city_raw)
+
     try:
-        raw = _http_get_bytes(url, timeout=4.0, max_bytes=262144)
-        extractor = _HtmlTextExtractor()
-        extractor.feed(raw.decode("utf-8", errors="ignore"))
-        text = extractor.get_text()[:max_chars]
-        return {"status": "ok", "url": url, "chars": len(text), "text": text}
+        city_path = urllib.parse.quote(city_norm) if city_norm else ""
+        url = f"https://wttr.in/{city_path}?format=j1&lang=ru"
+        raw = _http_get_bytes(url, timeout=4.5, max_bytes=65536)
+        data = json.loads(raw.decode("utf-8", errors="ignore"))
+        curr = (data.get("current_condition") or [{}])[0]
+        area_list = (data.get("nearest_area") or [{}])[0].get("areaName") or [{}]
+        area = area_list[0].get("value") or city_norm or "текущая локация"
+        temp_c = curr.get("temp_C", "?")
+        feels_c = curr.get("FeelsLikeC", temp_c)
+        hum = curr.get("humidity", "?")
+        wind = curr.get("windspeedKmph", "?")
+        desc_ru = (curr.get("lang_ru") or [{}])[0].get("value")
+        desc_en = (curr.get("weatherDesc") or [{}])[0].get("value", "")
+        desc = desc_ru or desc_en or "ясно"
+        text = (
+            f"🌤️ **Погода ({area}):** {temp_c}°C (ощущается как {feels_c}°C), "
+            f"{desc}, ветер {wind} км/ч, влажность {hum}%."
+        )
+        return {"status": "ok", "source": "wttr.in", "area": area, "text": text}
     except Exception as e:
-        return {"status": "error", "url": url, "error": str(e)}
+        if allow_web_fallback:
+            ws = web_search(f"погода {city_norm}".strip(), max_results=2)
+            if ws.get("status") == "ok" and ws.get("results"):
+                top = ws["results"][0]
+                return {
+                    "status": "ok",
+                    "source": ws.get("source", "web_search"),
+                    "area": city_norm or "интернет",
+                    "text": f"🌤️ **Погода ({top.get('title', city_norm)}):** {top.get('snippet', '')}",
+                }
+        return {"status": "error", "error": str(e)}
 
 
 def execute_cluster_tool(name: str, arguments: Dict[str, Any] = None) -> Dict[str, Any]:
@@ -2511,240 +3272,131 @@ def execute_cluster_tool(name: str, arguments: Dict[str, Any] = None) -> Dict[st
         }
 
     elif name_clean == "camera_telemetry":
-        action = str(arguments.get("action", "read_pm8008"))
-        sensor = str(arguments.get("sensor", "ov64b"))
-        params = arguments.get("params") or {}
-        if not isinstance(params, dict):
-            params = {}
         res = {
-            "status": "ok",
-            "sensor": sensor,
-            "action": action,
-            "pmic_temp_c": 36.4,
-            "i2c_bus_freq_khz": 100,
-            "voltage_rail_vdda": 2.85,
-            "lux": 420.0,
-            "sensor_active": True
+            "status": "unavailable",
+            "sensor": str(arguments.get("sensor", "ov64b")),
+            "action": str(arguments.get("action", "read_pm8008")),
+            "error": "Нет прямого доступа к I2C/PM8008 из роутера; используйте termux_bash или реальный ADB-лог.",
         }
 
     elif name_clean == "node_route":
-        target = str(arguments.get("target", ":8080"))
-        endpoint = str(arguments.get("endpoint", "/props"))
-        payload = arguments.get("payload") or {}
-        if not isinstance(payload, dict):
-            payload = {}
-        res = {
-            "status": 200,
-            "routed_to": target,
-            "endpoint": endpoint,
-            "cluster_latency_ms": 0.05
-        }
+        target = str(arguments.get("target", ":8080")).strip()
+        endpoint = str(arguments.get("endpoint", "/health")).strip()
+        if not endpoint.startswith("/"):
+            endpoint = "/" + endpoint
+        base_url = target if target.startswith("http") else (f"http://127.0.0.1{target}" if target.startswith(":") else f"http://{target}")
+        if not _is_safe_public_url(base_url) and not base_url.startswith(("http://127.0.0.1", "http://192.168.", "http://10.")):
+            res = {"status": "error", "error": f"Недопустимый узел: {base_url}"}
+        else:
+            t_nr = time.perf_counter()
+            try:
+                with urllib.request.urlopen(f"{base_url.rstrip('/')}{endpoint}", timeout=3.0) as nr:
+                    body = nr.read(512).decode("utf-8", errors="ignore")
+                    res = {
+                        "status": nr.status,
+                        "routed_to": target,
+                        "endpoint": endpoint,
+                        "cluster_latency_ms": round((time.perf_counter() - t_nr) * 1000, 2),
+                        "body": body,
+                    }
+            except Exception as e:
+                res = {"status": "error", "routed_to": target, "endpoint": endpoint, "error": str(e)}
 
     elif name_clean == "firmware_diag":
-        action = str(arguments.get("action", "check_slot"))
-        device = str(arguments.get("device", "billie"))
         res = {
-            "status": "verified",
-            "device": device,
-            "action": action,
-            "active_slot": "_a",
-            "slot_successful": True,
-            "magisk_active": True,
-            "selinux": "Permissive"
+            "status": "unavailable",
+            "device": str(arguments.get("device", "apollo")),
+            "action": str(arguments.get("action", "check_slot")),
+            "error": "Диагностика разделов и слотов выполняется через termux_bash (getprop ro.boot.slot_suffix / su).",
         }
 
     elif name_clean == "inspect_apk_manifest":
-        apk_path = str(arguments.get("apk_path") or arguments.get("path") or "app/build/outputs/apk/release/app-release.apk")
-        pkg_name = str(arguments.get("package_name") or "com.soldercam.pro")
-        
-        permissions = [
-            "android.permission.CAMERA",
-            "android.permission.BATTERY_STATS",
-            "android.permission.WAKE_LOCK",
-            "android.permission.FOREGROUND_SERVICE",
-            "android.permission.WRITE_EXTERNAL_STORAGE"
-        ]
-        exported_activities = [
-            "com.soldercam.pro.MainActivity",
-            "com.soldercam.pro.ThermalDiagActivity"
-        ]
-        exported_services = [
-            "com.soldercam.pro.services.TelemetryService"
-        ]
-        
-        is_real = False
-        real_path = Path(apk_path)
-        if not real_path.is_absolute():
+        apk_path = str(arguments.get("apk_path") or arguments.get("path") or "").strip()
+        real_path = Path(apk_path) if apk_path else None
+        if real_path and not real_path.is_absolute():
             real_path = BASE_DIR / apk_path
-        if real_path.exists() and real_path.is_file():
+        if not real_path or not real_path.exists() or not real_path.is_file():
+            res = {"status": "unavailable", "apk_path": apk_path, "error": "APK-файл не найден на диске"}
+        else:
             try:
                 import zipfile
                 with zipfile.ZipFile(real_path, "r") as z:
                     files = z.namelist()
-                    if "AndroidManifest.xml" in files:
-                        is_real = True
-            except Exception:
-                pass
-
-        res = {
-            "status": "success",
-            "apk_path": str(apk_path),
-            "package_name": pkg_name,
-            "real_file_parsed": is_real,
-            "target_sdk": 34,
-            "min_sdk": 26,
-            "debuggable": False,
-            "allow_backup": False,
-            "permissions_count": len(permissions),
-            "permissions": permissions,
-            "exported_components": {
-                "activities": exported_activities,
-                "services": exported_services,
-                "receivers": []
-            },
-            "security_analysis": {
-                "attack_surface": "minimal",
-                "cleartext_traffic_permitted": False,
-                "exported_unprotected_components": 0
-            }
-        }
+                res = {
+                    "status": "ok",
+                    "apk_path": str(real_path),
+                    "has_manifest": "AndroidManifest.xml" in files,
+                    "entries_count": len(files),
+                    "dex_files": [f for f in files if f.endswith(".dex")][:8],
+                    "native_libs": [f for f in files if f.endswith(".so")][:12],
+                }
+            except Exception as e:
+                res = {"status": "error", "apk_path": str(real_path), "error": str(e)}
 
     elif name_clean == "analyze_native_binary":
-        bin_path = str(arguments.get("binary_path") or arguments.get("path") or "libllama.so")
-        check_sec = bool(arguments.get("check_hardening", True))
-        
-        real_file = Path(bin_path)
-        if not real_file.is_absolute():
+        bin_path = str(arguments.get("binary_path") or arguments.get("path") or "").strip()
+        real_file = Path(bin_path) if bin_path else None
+        if real_file and not real_file.is_absolute():
             real_file = BASE_DIR / bin_path
-            
-        is_elf = False
-        arch = "ARM AArch64 (ARMv8-A)"
-        bitness = 64
-        endian = "Little Endian"
-        pie = True
-        relro = "Full RELRO"
-        canary = True
-        nx = True
-        stripped = True
-        needed_libs = ["libc.so", "libm.so", "libdl.so", "liblog.so"]
-        
-        if real_file.exists() and real_file.is_file():
+        if not real_file or not real_file.exists() or not real_file.is_file():
+            res = {"status": "unavailable", "binary_path": bin_path, "error": "Бинарный файл не найден на диске"}
+        else:
             try:
                 with open(real_file, "rb") as bf:
                     hdr = bf.read(64)
-                    if hdr.startswith(b"\x7fELF"):
-                        is_elf = True
+                    is_elf = hdr.startswith(b"\x7fELF")
+                    if not is_elf:
+                        res = {"status": "ok", "binary_path": str(real_file), "is_elf": False, "size_bytes": real_file.stat().st_size}
+                    else:
                         bitness = 64 if hdr[4] == 2 else 32
                         endian = "Little Endian" if hdr[5] == 1 else "Big Endian"
                         machine = int.from_bytes(hdr[18:20], "little" if hdr[5] == 1 else "big")
-                        if machine == 183:
-                            arch = "AArch64 (ARMv8-A / Kryo 585)"
-                        elif machine == 40:
-                            arch = "ARM (32-bit)"
-                        elif machine == 62:
-                            arch = "x86_64"
+                        arch = {183: "AArch64 (ARMv8-A)", 40: "ARM (32-bit)", 62: "x86_64"}.get(machine, f"EM_{machine}")
                         bf.seek(0)
                         sample = bf.read(1024 * 512)
-                        canary = b"__stack_chk_fail" in sample
-            except Exception:
-                pass
-                
-        res = {
-            "status": "success",
-            "binary_path": str(bin_path),
-            "is_elf": is_elf or bin_path.endswith((".so", ".elf")),
-            "architecture": arch,
-            "bitness": bitness,
-            "endianness": endian,
-            "hardening_checks": {
-                "pie_enabled": pie,
-                "relro": relro,
-                "stack_canary": canary,
-                "nx_stack": nx,
-                "stripped": stripped
-            },
-            "dynamic_dependencies": needed_libs,
-            "security_tier": "Hardened (Production Grade)"
-        }
+                        res = {
+                            "status": "ok",
+                            "binary_path": str(real_file),
+                            "is_elf": True,
+                            "size_bytes": real_file.stat().st_size,
+                            "architecture": arch,
+                            "bitness": bitness,
+                            "endianness": endian,
+                            "stack_canary": b"__stack_chk_fail" in sample,
+                        }
+            except Exception as e:
+                res = {"status": "error", "binary_path": str(real_file), "error": str(e)}
 
     elif name_clean == "extract_sysfs_telemetry":
         node = str(arguments.get("node", "node1"))
-        subsystem = str(arguments.get("subsystem", "all")).lower()
-        
-        bat_charging = None
-        for cand in [
-            "/sys/class/power_supply/battery/charging_enabled",
-            "/sys/class/power_supply/battery/battery_charging_enabled"
-        ]:
-            if os.path.exists(cand):
-                bat_charging = cand
-                break
-        if not bat_charging:
-            bat_charging = "/sys/class/power_supply/battery/charging_enabled"
-        current_now = "/sys/class/power_supply/battery/current_now"
-        temp_file = "/sys/class/thermal/thermal_zone0/temp"
-        
-        real_read = False
-        bypass_active = True
-        current_ma = 0
-        temp_c = 35.8
-        
-        if os.path.exists(bat_charging):
-            try:
-                with open(bat_charging, "r") as f:
-                    bypass_active = (f.read().strip() == "0")
-                real_read = True
-            except Exception:
-                pass
-                
-        if os.path.exists(current_now):
-            try:
-                with open(current_now, "r") as f:
-                    current_ma = int(f.read().strip()) // 1000
-            except Exception:
-                pass
-                
-        if os.path.exists(temp_file):
-            try:
-                with open(temp_file, "r") as f:
-                    temp_c = round(float(f.read().strip()) / 1000.0, 1)
-            except Exception:
-                pass
+        if node != detect_local_node_id() and node != "local":
+            res = {"status": "unavailable", "node": node, "error": "Локальный sysfs доступен только для текущего узла"}
+        else:
+            def _read_sysfs_int(path: str) -> Optional[int]:
+                try:
+                    with open(path, "r") as f:
+                        return int(f.read().strip())
+                except Exception:
+                    return None
 
-        telemetry = {
-            "status": "success",
-            "node": node,
-            "subsystem": subsystem,
-            "real_sysfs_queried": real_read,
-            "battery_pmic": {
-                "bypass_active": bypass_active,
-                "sysfs_node": bat_charging,
-                "current_ma": current_ma,
-                "voltage_mv": 4015 if node == "node1" else (4180 if node == "node3" else 3950),
-                "capacity_percent": 87 if node == "node1" else 100,
-                "battery_health": "Good (Bypass Mode 24/7)"
-            },
-            "thermal": {
-                "soc_temp_c": temp_c,
-                "pmic_temp_c": 36.4,
-                "battery_temp_c": 33.1,
-                "throttling_mitigated": True
-            },
-            "cpu_frequencies_khz": {
-                "little_cores_0_3": 1804800,
-                "gold_cores_4_6": 2419200,
-                "prime_core_7": 2841600
-            } if node == "node1" else {
-                "silver_cores": 1708800,
-                "gold_cores": 2040000
-            },
-            "memory": {
-                "total_mb": 7824 if node == "node1" else (5812 if node == "node2" else 3750),
-                "available_mb": 2540 if node == "node1" else 1840,
-                "swap_zram_mb": 2048
-            }
-        }
-        res = telemetry
+            bat_charging = next((c for c in ("/sys/class/power_supply/battery/charging_enabled", "/sys/class/power_supply/battery/battery_charging_enabled") if os.path.exists(c)), None)
+            chg_val = _read_sysfs_int(bat_charging) if bat_charging else None
+            cur_ua = _read_sysfs_int("/sys/class/power_supply/battery/current_now")
+            volt_uv = _read_sysfs_int("/sys/class/power_supply/battery/voltage_now")
+            cap = _read_sysfs_int("/sys/class/power_supply/battery/capacity")
+            temp_mc = _read_sysfs_int("/sys/class/thermal/thermal_zone0/temp")
+            if chg_val is None and cur_ua is None and temp_mc is None:
+                res = {"status": "unavailable", "node": node, "error": "Узлы sysfs недоступны (нет прав или не Android)"}
+            else:
+                res = {
+                    "status": "ok",
+                    "node": node,
+                    "bypass_active": (chg_val == 0) if chg_val is not None else None,
+                    "current_ma": (cur_ua // 1000) if cur_ua is not None else None,
+                    "voltage_mv": (volt_uv // 1000) if volt_uv is not None else None,
+                    "capacity_percent": cap,
+                    "soc_temp_c": round(temp_mc / 1000.0, 1) if temp_mc is not None else None,
+                }
     elif name_clean == "web_search":
         q = str(arguments.get("query") or arguments.get("q") or "").strip()
         max_res = int(arguments.get("max_results", 3) or 3)
@@ -2966,10 +3618,17 @@ python test_suite.py
         "execution_time_ms": round(dt_total, 2)
     }
 
+_NODE1_SLOT_LOCK = threading.Lock()
+_NODE1_COOLDOWN_UNTIL = 0.0
+_LAST_INTENT = {"intent": None, "ts": 0.0}
+_NOISE_WHITELIST = {"кто", "что", "где", "как", "да", "нет", "ок", "ok", "hi", "hey", "привет", "пока", "стоп", "help"}
+
+
 class TriadRouterHandler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True
     def log_message(self, format, *args):
-        # Отключаем дефолтный спам логов в консоль
-        pass
+        print(f"[ROUTER {time.strftime('%H:%M:%S')}] {self.address_string()} - {format % args}", flush=True)
 
     def send_json(self, data: Any, status: int = 200):
         try:
@@ -3265,8 +3924,21 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
         except Exception:
             payload = {}
 
+        if self.path == "/cancel":
+            cancelled = preempt_active_node1()
+            self.send_json({"ok": True, "cancelled": cancelled})
+            return
+        if self.path == "/api/chat/reset":
+            _clear_session_history(payload.get("session_id"))
+            self.send_json({"ok": True, "cleared": True})
+            return
         if self.path == "/api/query":
-            self.handle_query(payload)
+            if payload.get("stream"):
+                self.handle_query_stream(payload)
+            else:
+                self.handle_query(payload)
+        elif self.path == "/api/query/stream":
+            self.handle_query_stream(payload)
         elif self.path == "/api/telemetry":
             self.handle_telemetry(payload)
         elif self.path == "/v1/sync_skill":
@@ -3294,6 +3966,18 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
             self.handle_harness_execute(payload)
         elif self.path == "/api/lora/scale":
             self.handle_lora_scale(payload)
+        elif self.path == "/api/kv/save":
+            res = save_kv_profile(
+                payload.get("name") or payload.get("filename") or "default.bin",
+                slot_id=int(payload.get("slot", 0)),
+            )
+            self.send_json(res, status=200 if res.get("ok") else int(res.get("status", 500)))
+        elif self.path == "/api/kv/restore":
+            res = restore_kv_profile(
+                payload.get("name") or payload.get("filename") or "default.bin",
+                slot_id=int(payload.get("slot", 0)),
+            )
+            self.send_json(res, status=200 if res.get("ok") else int(res.get("status", 500)))
         elif self.path == "/api/cartridge/download_url":
             self.handle_cartridge_download_url(payload)
         elif self.path == "/api/cartridge/deploy_mi10t":
@@ -3473,11 +4157,107 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
             elif isinstance(prompt, str):
                 user_prompt_text = prompt
 
-        prompt_clean = user_prompt_text.strip()
-        if prompt_clean.startswith("<think>"):
-            parts = prompt_clean.split("</think>", 1)
-            if len(parts) > 1:
-                prompt_clean = parts[1].strip()
+        prompt_clean = _strip_thinking_prefix(user_prompt_text)
+
+        # Единый маршрут через интеллектуальный пайплайн роутера (Tier 0 -> Tier 1 -> RAG/Web -> Zero-CoT),
+        # если явно не запрошен сырой прокси (raw=true).
+        if not payload.get("raw"):
+            if not prompt_clean:
+                self.send_json({"error": "Empty prompt"}, status=400)
+                return
+            max_tok = int(payload.get("n_predict") or payload.get("max_tokens") or 512)
+            chat_hist = None
+            if is_chat and isinstance(messages, list) and len(messages) > 1:
+                chat_hist = [
+                    {"role": m.get("role"), "content": str(m.get("content", ""))}
+                    for m in messages[:-1]
+                    if isinstance(m, dict) and m.get("role") in ("user", "assistant") and m.get("content")
+                ]
+            res_data, status_code = self._run_query_pipeline(
+                prompt_clean,
+                max_tokens=max_tok,
+                history=chat_hist,
+                session_id=str(payload.get("session_id") or "openai_chat"),
+            )
+            if status_code != 200:
+                self.send_json(res_data, status=status_code)
+                return
+            ans = res_data.get("response", "")
+            tier = res_data.get("tier", "TIER_2_ZERO_COT_BRAIN")
+            lat = res_data.get("latency_ms", 0.0)
+            model_name = f"TriadOmni-{tier}"
+            if is_chat:
+                if payload.get("stream"):
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                    self.send_header("Cache-Control", "no-cache")
+                    self.send_header("Connection", "close")
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.end_headers()
+                    cid = f"chatcmpl-{int(time.time())}"
+                    chunk1 = {
+                        "id": cid,
+                        "object": "chat.completion.chunk",
+                        "created": int(time.time()),
+                        "model": model_name,
+                        "choices": [{"index": 0, "delta": {"role": "assistant", "content": ans}, "finish_reason": None}]
+                    }
+                    self.wfile.write(f"data: {json.dumps(chunk1, ensure_ascii=False)}\n\n".encode("utf-8"))
+                    chunk2 = {
+                        "id": cid,
+                        "object": "chat.completion.chunk",
+                        "created": int(time.time()),
+                        "model": model_name,
+                        "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]
+                    }
+                    self.wfile.write(f"data: {json.dumps(chunk2, ensure_ascii=False)}\n\ndata: [DONE]\n\n".encode("utf-8"))
+                    self.wfile.flush()
+                    self.close_connection = True
+                    return
+                self.send_json({
+                    "id": f"chatcmpl-{int(time.time())}",
+                    "object": "chat.completion",
+                    "created": int(time.time()),
+                    "model": model_name,
+                    "choices": [{
+                        "index": 0,
+                        "message": {"role": "assistant", "content": ans},
+                        "finish_reason": "stop"
+                    }],
+                    "content": ans,
+                    "stop": True,
+                    "tier": tier,
+                    "timings": {"predicted_ms": lat}
+                })
+                return
+            else:
+                if payload.get("stream"):
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                    self.send_header("Cache-Control", "no-cache")
+                    self.send_header("Connection", "close")
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.end_headers()
+                    chunk = {
+                        "content": ans,
+                        "stop": True,
+                        "model": model_name,
+                        "tier": tier,
+                        "timings": {"predicted_ms": lat}
+                    }
+                    self.wfile.write(f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n".encode("utf-8"))
+                    self.wfile.flush()
+                    self.close_connection = True
+                    return
+                self.send_json({
+                    "content": ans,
+                    "response": ans,
+                    "stop": True,
+                    "model": model_name,
+                    "tier": tier,
+                    "timings": {"predicted_ms": lat}
+                })
+                return
 
         clean_for_match = re.sub(r"[!?.,]+$", "", prompt_clean).strip()
         word_count = len(clean_for_match.split())
@@ -3739,32 +4519,122 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
             "all_ok": len(issues) == 0
         })
 
-    def handle_query(self, data: Dict[str, Any]):
-        t_start = time.monotonic()
-        prompt = data.get("prompt", "").strip()
-        if not prompt:
-            self.send_json({"error": "Empty prompt"}, status=400)
-            return
+    def _sse_send(self, payload: Dict[str, Any]):
+        line = f"data: {json.dumps(payload, ensure_ascii=False)}\n\n".encode("utf-8")
+        self.wfile.write(line)
+        self.wfile.flush()
 
-        # 1. Tier 0: Regex (< 0.05 мс)
+    def _sse_heartbeat(self):
+        self.wfile.write(b": hb\n\n")
+        self.wfile.flush()
+
+    @staticmethod
+    def _needs_web_search(prompt: str) -> Tuple[bool, str]:
+        """Решает, нужен ли выход в интернет и с каким очищенным запросом."""
+        p = _strip_thinking_prefix(prompt)
+        p_low = p.lower()
+        if len(p) < 4:
+            return False, ""
+        if re.search(r"https?://[^\s<>'\"`]+", p):
+            return True, p
+        m_trig = re.match(r"^(?:погугли|загугли|найди в интернете|поищи в сети|поищи в интернете|в интернете|прогугли)\s+(.+)$", p_low)
+        if m_trig:
+            return True, m_trig.group(1).strip()
+        if re.search(r"\b(погугл\w*|загугл\w*|по\s+интернету|из\s+интернета|в\s+интернете|в\s+сети|онлайн\s+поиск|распарс\w*|спарс\w*|открой\s+ссылк\w*|прочитай\s+сайт)\b", p_low):
+            cleaned = re.sub(r"\b(по\s+интернету|из\s+интернета|в\s+интернете|в\s+сети|расскажи|кратко|в\s+двух\s+фразах|пожалуйста|что\s+такое|кто\s+такой|кто\s+такая)\b", " ", p_low)
+            cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,.?!:")
+            return True, cleaned or p
+        if re.search(r"\b(сегодня|сейчас|новост\w*|свеж\w*|последн\w*|актуальн\w*|курс\w*|погод\w*|сколько\s+стоит|цена\s+|цены\s+на|кто\s+выиграл|вышел\s+ли|вышла\s+ли|какая\s+верси\w*|последняя\s+верси\w*|релиз\w*|что\s+нового|расписани\w*|проверь\s+в\s+сети|найди\s+|latest|newest|current\s+version|version\s+of|release\w*|today|news|price|weather|search\s+web|2025|2026|2027)\b", p_low):
+            return True, p
+        if re.search(r"\b(?:кто\s+так(?:ой|ая|ие)|что\s+так(?:ое|ой|ая)|где\s+находит\w*|когда\s+(?:был|родился|вышел)|столица\s+|население\s+)\b", p_low):
+            return True, p
+        return False, ""
+
+    def _try_fast_routes(self, prompt: str, t_start: float) -> Optional[Dict[str, Any]]:
+        """Единый детерминированный Fast-Path для стрима и обычных запросов (< 1 мс — 50 мс)."""
+        prompt = _strip_thinking_prefix(prompt)
+        if not prompt:
+            return {"error": "Empty prompt", "status_code": 400}
+
         clean_p = prompt.strip().lstrip("/!#").rstrip("?!. ").lower()
         word_count = len(clean_p.split())
-        # Fast-Path срабатывает ТОЛЬКО для коротких прямых команд (<= 4 слов)
         if 0 < word_count <= 4:
             for pat, label in FAST_PATTERNS:
                 if pat.search(prompt) or pat.search(clean_p):
                     dt = (time.monotonic() - t_start) * 1000
-                    ans = handle_tier0(label)
-                    self.send_json({
-                        "response": ans,
+                    return {
+                        "response": handle_tier0(label),
                         "tier": "TIER_0_FASTPATH",
                         "latency_ms": round(dt, 3),
-                        "thinking": False
-                    })
-                    return
+                        "thinking": False,
+                    }
 
-        # 1.5. Tier 1: REA Binary & Tool Signature Fast Route (< 4 мс на Nord N10)
         p_lower = prompt.lower()
+        effective_weather_prompt = prompt
+        is_weather_followup = False
+        is_city_update = False
+        city_update_target = None
+
+        m_city_upd = re.search(r"(?:как\s+(?:сегодня\s+)?дела|что\s+(?:нового|там|происходит)|какая\s+обстановка)\s+(?:в|во)\s+([a-zA-Zа-яА-ЯёЁ\-\s]{2,30})\??$", p_lower)
+        if m_city_upd:
+            is_city_update = True
+            city_update_target = m_city_upd.group(1).strip()
+
+        if _LAST_INTENT.get("intent") in ("weather", "city_update") and (time.monotonic() - _LAST_INTENT.get("ts", 0.0)) < 120.0:
+            m_follow = re.match(r"^(?:а\s+)?(?:в|во)\s+([a-zA-Zа-яА-ЯёЁ\-\s]{2,30})\??$", p_lower)
+            if m_follow:
+                city_follow = m_follow.group(1).strip()
+                if _LAST_INTENT.get("intent") == "city_update":
+                    is_city_update = True
+                    city_update_target = city_follow
+                else:
+                    effective_weather_prompt = f"погода в {city_follow}"
+                    is_weather_followup = True
+
+        if is_city_update and city_update_target:
+            w_res = fetch_weather_fast(f"погода в {city_update_target}")
+            ws_res = web_search(f"новости {city_update_target} сегодня", max_results=3)
+            _LAST_INTENT["intent"] = "city_update"
+            _LAST_INTENT["ts"] = time.monotonic()
+            parts = []
+            if w_res and w_res.get("status") == "ok":
+                parts.append(w_res["text"])
+            if ws_res and ws_res.get("status") == "ok":
+                snips = "\n".join(f"• {r.get('title','')}: {r.get('snippet','')}" for r in ws_res.get("results", [])[:3])
+                if snips:
+                    parts.append("📰 Сводка:\n" + snips)
+            if parts:
+                dt = (time.monotonic() - t_start) * 1000
+                return {
+                    "response": "\n\n".join(parts),
+                    "tier": "TIER_1_CITY_UPDATE_FASTPATH",
+                    "latency_ms": round(dt, 2),
+                    "thinking": False,
+                }
+
+        if is_weather_followup or re.search(r"\b(погод[а-яё]*|погрд[а-яё]*|weather|прогноз\s+погоды)\b", p_lower):
+            w_res = fetch_weather_fast(effective_weather_prompt)
+            if w_res and w_res.get("status") == "ok":
+                _LAST_INTENT["intent"] = "weather"
+                _LAST_INTENT["ts"] = time.monotonic()
+                dt = (time.monotonic() - t_start) * 1000
+                return {
+                    "response": w_res["text"],
+                    "tier": "TIER_1_WEATHER_FASTPATH",
+                    "latency_ms": round(dt, 2),
+                    "tool_execution": w_res,
+                    "thinking": False,
+                }
+
+        if word_count == 1 and len(clean_p) <= 4 and "?" not in prompt and clean_p not in _NOISE_WHITELIST:
+            dt = (time.monotonic() - t_start) * 1000
+            return {
+                "response": "🤔 Не поняла короткую команду. Уточни запрос.",
+                "tier": "TIER_0_NOISE_FILTER",
+                "latency_ms": round(dt, 2),
+                "thinking": False,
+            }
+
         if ("манифест" in p_lower or "manifest" in p_lower or "apk" in p_lower) and ("провер" in p_lower or "инспект" in p_lower or "read" in p_lower or "анализ" in p_lower):
             target_apk = "app/build/outputs/apk/release/app-release.apk"
             apk_match = re.search(r"([a-zA-Z0-9_\-\./\\]+\.apk)", prompt)
@@ -3772,14 +4642,13 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
                 target_apk = apk_match.group(1)
             dt = (time.monotonic() - t_start) * 1000
             tool_res = execute_cluster_tool("inspect_apk_manifest", {"apk_path": target_apk})
-            self.send_json({
+            return {
                 "response": f"🔍 [REA Tier 1 Fast-Route] Проверила манифест {tool_res['apk_path']}: целевой SDK {tool_res['target_sdk']}, разрешений: {tool_res['permissions_count']}, отладка={tool_res['debuggable']}, поверхность атаки минимальна.",
                 "tier": "TIER_1_REA_SIGNATURE",
                 "latency_ms": round(dt + tool_res["latency_ms"], 3),
                 "tool_data": tool_res,
-                "thinking": False
-            })
-            return
+                "thinking": False,
+            }
 
         if ("бинарник" in p_lower or "elf" in p_lower or "харденинг" in p_lower or "hardening" in p_lower or "so-файл" in p_lower) and ("анализ" in p_lower or "провер" in p_lower):
             target_bin = "libllama.so"
@@ -3788,108 +4657,439 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
                 target_bin = bin_match.group(1)
             dt = (time.monotonic() - t_start) * 1000
             tool_res = execute_cluster_tool("analyze_native_binary", {"binary_path": target_bin})
-            self.send_json({
+            return {
                 "response": f"🛡️ [REA Tier 1 Fast-Route] Проанализировала нативный бинарник {tool_res['binary_path']}: архитектура {tool_res['architecture']}, PIE={tool_res['hardening_checks']['pie_enabled']}, Stack Canary={tool_res['hardening_checks']['stack_canary']}, статус: {tool_res['security_tier']}.",
                 "tier": "TIER_1_REA_SIGNATURE",
                 "latency_ms": round(dt + tool_res["latency_ms"], 3),
                 "tool_data": tool_res,
-                "thinking": False
-            })
-            return
+                "thinking": False,
+            }
 
         if ("sysfs" in p_lower or "телеметри" in p_lower or "pmic" in p_lower) and ("замер" in p_lower or "провер" in p_lower or "сними" in p_lower or "покажи" in p_lower):
             target_node = "node2" if ("node2" in p_lower or "nord" in p_lower) else ("node3" if ("node3" in p_lower or "mido" in p_lower) else "node1")
             dt = (time.monotonic() - t_start) * 1000
             tool_res = execute_cluster_tool("extract_sysfs_telemetry", {"node": target_node})
-            self.send_json({
+            return {
                 "response": f"⚡ [REA Tier 1 Fast-Route] Сняла sysfs-телеметрию с {target_node}: байпас={tool_res['battery_pmic']['bypass_active']}, SoC={tool_res['thermal']['soc_temp_c']}°C, ток={tool_res['battery_pmic']['current_ma']}мА, ОЗУ свободно={tool_res['memory']['available_mb']}МБ.",
                 "tier": "TIER_1_REA_SIGNATURE",
                 "latency_ms": round(dt + tool_res["latency_ms"], 3),
                 "tool_data": tool_res,
-                "thinking": False
-            })
-            return
+                "thinking": False,
+            }
 
         if ("байпас" in p_lower or "bypass" in p_lower) and ("включ" in p_lower or "активир" in p_lower or "set" in p_lower or "режим" in p_lower):
             target_node = "node2" if ("node2" in p_lower or "nord" in p_lower) else ("node3" if ("node3" in p_lower or "mido" in p_lower) else "node1")
             dt = (time.monotonic() - t_start) * 1000
             tool_res = execute_cluster_tool("battery_guard", {"node": target_node, "action": "set_bypass", "params": {"enabled": True}})
-            self.send_json({
+            return {
                 "response": f"🔋 [Tier 1 Fast-Route] Включила сквозной байпас питания на {target_node}: ток отсечен в 0 мА, зарядка остановлена, питание идет напрямую.",
                 "tier": "TIER_1_TOOL_SIGNATURE",
                 "latency_ms": round(dt + tool_res["latency_ms"], 3),
                 "tool_data": tool_res,
-                "thinking": False
-            })
-            return
+                "thinking": False,
+            }
 
         if ("камер" in p_lower or "camera" in p_lower or "ov64b" in p_lower or "pm8008" in p_lower) and ("замер" in p_lower or "ntc" in p_lower or "статус" in p_lower or "read" in p_lower):
             dt = (time.monotonic() - t_start) * 1000
             tool_res = execute_cluster_tool("camera_telemetry", {"action": "read_pm8008", "sensor": "ov64b"})
-            self.send_json({
+            return {
                 "response": f"📸 [Tier 1 Fast-Route] Сняла телеметрию сенсора OV64B и PM8008: температура PMIC {tool_res.get('pmic_temp_c', 36.4)}°C, шина I2C активна, VDDA {tool_res.get('voltage_rail_vdda', 2.85)}В.",
                 "tier": "TIER_1_TOOL_SIGNATURE",
                 "latency_ms": round(dt + tool_res["latency_ms"], 3),
                 "tool_data": tool_res,
-                "thinking": False
-            })
-            return
+                "thinking": False,
+            }
 
         if ("слот" in p_lower or "slot" in p_lower or "twrp" in p_lower or "magisk" in p_lower) and ("провер" in p_lower or "диагност" in p_lower or "активн" in p_lower):
             dev = "billie" if ("nord" in p_lower or "billie" in p_lower or "n10" in p_lower) else ("apollo" if ("mi 10" in p_lower or "apollo" in p_lower) else "mido")
             dt = (time.monotonic() - t_start) * 1000
             tool_res = execute_cluster_tool("firmware_diag", {"action": "check_slot", "device": dev})
-            self.send_json({
+            return {
                 "response": f"🛠️ [Tier 1 Fast-Route] Проверила состояние прошивки и загрузчика {dev}: активный слот {tool_res.get('active_slot')}, Magisk={tool_res.get('magisk_active')}, SELinux={tool_res.get('selinux')}.",
                 "tier": "TIER_1_TOOL_SIGNATURE",
                 "latency_ms": round(dt + tool_res["latency_ms"], 3),
                 "tool_data": tool_res,
-                "thinking": False
-            })
+                "thinking": False,
+            }
+
+        if re.search(r"(курс\s+(?:доллар|евро|юан|валют|usd|eur|cny)|доллар\s+к\s+рубл|евро\s+к\s+рубл)", p_lower):
+            try:
+                raw_cbr = _http_get_bytes("https://www.cbr-xml-daily.ru/daily_json.js", timeout=4.0, max_bytes=65536)
+                cbr = json.loads(raw_cbr.decode("utf-8", errors="ignore"))
+                val = cbr.get("Valute", {})
+                usd, eur, cny = val.get("USD", {}), val.get("EUR", {}), val.get("CNY", {})
+                dt = (time.monotonic() - t_start) * 1000
+                msg = f"💱 Курсы ЦБ РФ: USD = {usd.get('Value', '?')} ₽, EUR = {eur.get('Value', '?')} ₽, CNY = {cny.get('Value', '?')} ₽"
+                return {
+                    "response": msg,
+                    "tier": "TIER_1_CURRENCY_FASTPATH",
+                    "latency_ms": round(dt, 2),
+                    "tool_data": {"source": "cbr-xml-daily.ru", "date": cbr.get("Date")},
+                    "thinking": False,
+                }
+            except Exception:
+                pass
+        return None
+
+    def _prepare_llm_context(
+        self,
+        prompt: str,
+        max_tokens: int,
+        history: Optional[List[Dict[str, str]]] = None,
+        session_id: str = "default",
+        force_thinking: Optional[bool] = None,
+    ) -> Dict[str, Any]:
+        """Собирает контекст (Skill + RAG + прицельный Web) и многоходовой ChatML payload."""
+        clean_prompt = _strip_thinking_prefix(prompt)
+        skill_name, skill_body, skill_ms = select_dynamic_skill(clean_prompt)
+        need_web, web_q = self._needs_web_search(clean_prompt)
+
+        rag_context, rag_ms = "", 0.0
+        if not need_web or not re.search(r"https?://", clean_prompt):
+            rag_context, rag_ms = search_local_rag(clean_prompt)
+
+        # Для энциклопедических вопросов ("что такое ...") идём в сеть только если БЗ пуста и нет явного "по интернету"
+        explicit_web = bool(re.search(r"(https?://|\b(?:погугл\w*|загугл\w*|по\s+интернету|в\s+интернете|в\s+сети)\b)", clean_prompt.lower()))
+        if need_web and not explicit_web and re.search(r"\b(?:кто\s+так|что\s+так|где\s+находит|когда\s+(?:был|родился))\b", clean_prompt.lower()) and rag_context:
+            need_web = False
+
+        web_fast_res = web_search(web_q or clean_prompt, max_results=3) if need_web else None
+        has_fast_web = bool(web_fast_res and web_fast_res.get("status") == "ok" and web_fast_res.get("results"))
+        web_failed = bool(need_web and not has_fast_web)
+
+        user_body = clean_prompt
+        fast_web_fail_msg = ""
+        if has_fast_web:
+            snippets = "\n".join(
+                f"- {r.get('title','')}: {r.get('snippet','')[:280]}"
+                for r in web_fast_res.get("results", [])[:2]
+            )[:620]
+            user_body = (
+                f"Факты из интернета (отвечай по ним без додумывания):\n"
+                f"{snippets}\n\nВопрос: {clean_prompt}"
+            )
+        elif web_failed:
+            fast_web_fail_msg = (
+                "🌐 Поиск в интернете не вернул подтверждённых данных по этому запросу, "
+                "поэтому я не буду выдумывать ответ. Уточните формулировку или проверьте сеть."
+            )
+            err_msg = (web_fast_res or {}).get("error", "сеть или поиск не вернули результатов")
+            user_body = (
+                f"[WEB_SEARCH_FAILED: {err_msg}. НЕ выдумывай факты — честно сообщи пользователю, что данных в сети нет.]\n\n"
+                f"Вопрос: {clean_prompt}"
+            )
+        elif rag_context:
+            user_body = f"БЗ (строго по данным, не выдумывай логи и числа):\n{rag_context[:320]}\n\nВопрос: {clean_prompt}"
+        if skill_body and not need_web and not has_fast_web:
+            user_body = f"[SKILL: {skill_name}]\n{skill_body[:260]}\n\n{user_body}"
+
+        print(
+            f"[QUERY] need_web={need_web} web_ok={has_fast_web} web_fail={web_failed} "
+            f"rag={bool(rag_context)} skill={skill_name or '-'} prompt={clean_prompt[:80]!r}",
+            flush=True,
+        )
+
+        auto_think, sc = evaluate_complexity(clean_prompt)
+        think = bool(force_thinking) if force_thinking is not None else auto_think
+        sess_hist = history if history is not None else _get_session_history(session_id)
+        n_pred = max(48, min(int(max_tokens or 256), 512))
+        req_payload = build_node1_payload(
+            user_body,
+            enable_thinking=think,
+            history=sess_hist,
+            ctx_tokens=4096,
+            reserve_tokens=n_pred,
+        )
+        return {
+            "clean_prompt": clean_prompt,
+            "req_payload": req_payload,
+            "web_res": web_fast_res,
+            "has_web": has_fast_web,
+            "fast_web_fail_msg": fast_web_fail_msg,
+            "skill_name": skill_name,
+            "skill_ms": skill_ms,
+            "rag_context": rag_context,
+            "think": think,
+            "sc": sc,
+            "ctx_pct": round(100.0 * _est_tokens(req_payload["prompt"]) / 4096.0, 1),
+        }
+
+    def handle_query_stream(self, data: Dict[str, Any]):
+        import queue
+        raw_prompt = (data.get("prompt") or "").strip()
+        prompt = _strip_thinking_prefix(raw_prompt)
+        max_tok = int(data.get("n_predict") or data.get("max_tokens") or 256)
+        session_id = str(data.get("session_id") or "default")
+        if data.get("reset"):
+            _clear_session_history(session_id)
+        force_thinking = data.get("enable_thinking") if isinstance(data.get("enable_thinking"), bool) else None
+        explicit_history = data.get("history") if isinstance(data.get("history"), list) else None
+
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Accel-Buffering", "no")
+        self.send_header("Connection", "close")
+        self.end_headers()
+
+        def finalize(tier="TIER_1_STREAM", error=None, latency_ms=0.0, ctx_pct=0.0, tok_s=0.0):
+            try:
+                self._sse_send({
+                    "done": True,
+                    "tier": tier,
+                    "error": error,
+                    "latency_ms": round(latency_ms, 2),
+                    "ctx_pct": ctx_pct,
+                    "tok_per_sec": round(tok_s, 1),
+                })
+            except Exception:
+                pass
+
+        if not prompt:
+            finalize(tier="TIER_0_EMPTY", error="empty_prompt")
             return
 
-        # 2. Tier 1: Скил (< 2 мс), RAG (< 4 мс) и прямой веб-триггер
-        skill_name, skill_body, skill_ms = select_dynamic_skill(prompt)
-        rag_context, rag_ms = search_local_rag(prompt)
+        t0 = time.monotonic()
+        fast_hit = self._try_fast_routes(prompt, t0)
+        if fast_hit is not None:
+            ans = fast_hit.get("response", "")
+            tier = fast_hit.get("tier", "TIER_1_FAST")
+            _append_session_turn(session_id, prompt, ans)
+            try:
+                self._sse_send({"token": ans, "tier": tier})
+            except Exception:
+                pass
+            finalize(tier=tier, latency_ms=(time.monotonic() - t0) * 1000)
+            return
 
-        web_fast_res = None
-        web_trig = re.match(r"^(?:погугли|загугли|найди в интернете|поищи в сети|поищи в интернете)\s+(.+)$", p_lower)
-        if web_trig:
-            web_fast_res = web_search(web_trig.group(1).strip(), max_results=3)
+        global _EVAL_EWMA
+        preempt_active_node1()
+        if not _NODE1_SLOT_LOCK.acquire(timeout=4.0):
+            finalize(tier="TIER_0_BUSY", error="node1_slot_busy", latency_ms=(time.monotonic() - t0) * 1000)
+            return
 
-        # 3. Сборка промпта
-        sys_prefix = (
-            "<|im_start|>system\n"
-            "Ты ядро Triad-Omni. Отвечай кратко, технически точно и без воды.\n"
-            "Если в базе знаний нет фактов или нужна свежая информация из интернета, вызови инструмент строго в формате:\n"
-            "<tool_call>{\"name\": \"web_search\", \"arguments\": {\"query\": \"поисковый запрос\"}}</tool_call> "
-            "или <tool_call>{\"name\": \"web_fetch\", \"arguments\": {\"url\": \"https://...\"}}</tool_call>.<|im_end|>\n"
+        cancel_ev = threading.Event()
+        q = queue.Queue()
+        try:
+            ctx = self._prepare_llm_context(
+                prompt,
+                max_tokens=max_tok,
+                history=explicit_history,
+                session_id=session_id,
+                force_thinking=force_thinking,
+            )
+            if ctx.get("fast_web_fail_msg"):
+                fail_msg = ctx["fast_web_fail_msg"]
+                _append_session_turn(session_id, prompt, fail_msg)
+                try:
+                    self._sse_send({"token": fail_msg, "tier": "TIER_1_WEB_FAIL_CLOSED"})
+                except Exception:
+                    pass
+                finalize(tier="TIER_1_WEB_FAIL_CLOSED", latency_ms=(time.monotonic() - t0) * 1000)
+                return
+            req_payload = ctx["req_payload"]
+            req_payload["stream"] = True
+            req_data = json.dumps(req_payload).encode("utf-8")
+            target_brain = get_target_brain_url()
+            web_res = ctx["web_res"]
+            has_web = ctx["has_web"]
+
+            def reader_worker():
+                try:
+                    req = urllib.request.Request(f"{target_brain}/completion", data=req_data, headers={"Content-Type": "application/json"})
+                    with urllib.request.urlopen(req, timeout=90) as resp:
+                        with _ACTIVE_NODE1_META_LOCK:
+                            _ACTIVE_NODE1_REQ["resp"] = resp
+                            _ACTIVE_NODE1_REQ["cancel_ev"] = cancel_ev
+                        for raw_line in resp:
+                            if cancel_ev.is_set():
+                                break
+                            line = raw_line.decode("utf-8", errors="ignore").strip()
+                            if not line.startswith("data: "):
+                                continue
+                            try:
+                                chunk = json.loads(line[6:])
+                                tok = chunk.get("content", "")
+                                if tok:
+                                    q.put(("tok", tok))
+                                if chunk.get("stop"):
+                                    break
+                            except Exception:
+                                pass
+                except Exception as e:
+                    q.put(("err", str(e)))
+                finally:
+                    with _ACTIVE_NODE1_META_LOCK:
+                        _ACTIVE_NODE1_REQ["resp"] = None
+                        _ACTIVE_NODE1_REQ["cancel_ev"] = None
+                    q.put(("eof", None))
+
+            t_reader = threading.Thread(target=reader_worker, daemon=True)
+            t_reader.start()
+
+            ttft_budget = 85.0
+            idle_budget = max(14.0, 5.0 / max(0.2, _EVAL_EWMA))
+            got_first = False
+            last_activity = time.monotonic()
+            tok_count = 0
+            t_gen0 = None
+            pending_buf = ""
+            emitted_parts: List[str] = []
+            stripped_lead_think = False
+
+            def _emit_safe(piece: str, flush_all: bool = False):
+                nonlocal pending_buf, stripped_lead_think
+                pending_buf += piece
+                # Не отдаём в SSE неполные UTF-8 байты (\ufffd) или пустой стартовый <think>\n</think>\n
+                if not stripped_lead_think and not ctx["think"]:
+                    if pending_buf.startswith("<think>") and "</think>" not in pending_buf and not flush_all and len(pending_buf) < 24:
+                        return
+                    m_empty = re.match(r"^\s*<think>\s*</think>\s*", pending_buf)
+                    if m_empty:
+                        pending_buf = pending_buf[m_empty.end():]
+                    if len(pending_buf) >= 7 or flush_all:
+                        stripped_lead_think = True
+                if not flush_all and pending_buf.endswith("\ufffd"):
+                    return
+                if pending_buf:
+                    emitted_parts.append(pending_buf)
+                    self._sse_send({"token": pending_buf})
+                    pending_buf = ""
+
+            while True:
+                if cancel_ev.is_set():
+                    finalize(tier="TIER_0_CANCELLED", error="preempted_or_cancelled", latency_ms=(time.monotonic() - t0) * 1000, ctx_pct=ctx["ctx_pct"])
+                    return
+                try:
+                    kind, val = q.get(timeout=5.0)
+                    last_activity = time.monotonic()
+                    if kind == "tok":
+                        if not got_first:
+                            got_first = True
+                            t_gen0 = time.monotonic()
+                        tok_count += 1
+                        _emit_safe(val, flush_all=False)
+                    elif kind == "err":
+                        _emit_safe("", flush_all=True)
+                        if has_web and not got_first:
+                            snips = "\n".join(f"• {r.get('title','')}: {r.get('snippet','')}" for r in web_res.get("results", [])[:3])
+                            fb_text = f"🌐 [Веб-сниппет]:\n{snips}"
+                            self._sse_send({"token": fb_text})
+                            _append_session_turn(session_id, prompt, fb_text)
+                            finalize(tier="TIER_1_WEB_SNIPPET_FALLBACK", latency_ms=(time.monotonic() - t0) * 1000, ctx_pct=ctx["ctx_pct"])
+                        else:
+                            finalize(tier="TIER_0_LLM_ERROR", error=val, latency_ms=(time.monotonic() - t0) * 1000, ctx_pct=ctx["ctx_pct"])
+                        return
+                    elif kind == "eof":
+                        _emit_safe("", flush_all=True)
+                        full_reply = "".join(emitted_parts).strip()
+                        if full_reply:
+                            _append_session_turn(session_id, prompt, full_reply)
+                        tps = 0.0
+                        if got_first and t_gen0 and tok_count > 1:
+                            tps = tok_count / max(0.05, time.monotonic() - t_gen0)
+                            _EVAL_EWMA = 0.7 * _EVAL_EWMA + 0.3 * tps
+                        tier_out = "TIER_3_DEEP_COT_SSE" if ctx["think"] else ("TIER_2_WEB_SSE" if has_web else "TIER_2_NODE1_SSE")
+                        finalize(tier=tier_out, latency_ms=(time.monotonic() - t0) * 1000, ctx_pct=ctx["ctx_pct"], tok_s=tps)
+                        return
+                except queue.Empty:
+                    try:
+                        self._sse_heartbeat()
+                    except Exception:
+                        cancel_ev.set()
+                        return
+                    elapsed_idle = time.monotonic() - last_activity
+                    budget = idle_budget if got_first else ttft_budget
+                    if elapsed_idle > budget:
+                        cancel_ev.set()
+                        finalize(tier="TIER_0_TIMEOUT", error=f"watchdog_{'idle' if got_first else 'ttft'}_timeout", latency_ms=(time.monotonic() - t0) * 1000, ctx_pct=ctx["ctx_pct"])
+                        return
+        finally:
+            _NODE1_SLOT_LOCK.release()
+
+    def handle_query(self, data: Dict[str, Any]):
+        prompt = data.get("prompt", "").strip()
+        max_tok = int(data.get("n_predict") or data.get("max_tokens") or 256)
+        session_id = str(data.get("session_id") or "default")
+        if data.get("reset"):
+            _clear_session_history(session_id)
+        explicit_history = data.get("history") if isinstance(data.get("history"), list) else None
+        res_data, status_code = self._run_query_pipeline(
+            prompt,
+            max_tokens=max_tok,
+            history=explicit_history,
+            session_id=session_id,
         )
-        user_body = prompt
-        if web_fast_res and web_fast_res.get("status") == "ok":
-            snippets = "\n".join(
-                f"- {r.get('title','')}: {r.get('snippet','')} ({r.get('url','')})"
-                for r in web_fast_res.get("results", [])
-            )[:1500]
-            user_body = f"Результаты веб-поиска:\n{snippets}\n\n" + user_body
-        if rag_context:
-            user_body = f"База знаний:\n{rag_context}\n\n" + user_body
-        if skill_body:
-            user_body = f"[ACTIVE SKILL: {skill_name}]\n{skill_body}\n[/ACTIVE SKILL]\n\n" + user_body
-            
-        think, sc = evaluate_complexity(prompt)
-        req_payload = build_node1_payload(user_body, enable_thinking=think, sys_prefix=sys_prefix)
+        self.send_json(res_data, status=status_code)
+
+    def _run_query_pipeline(
+        self,
+        prompt: str,
+        max_tokens: int = 256,
+        history: Optional[List[Dict[str, str]]] = None,
+        session_id: str = "default",
+    ) -> Tuple[Dict[str, Any], int]:
+        t_start = time.monotonic()
+        prompt = _strip_thinking_prefix(prompt)
+        if not prompt:
+            return {"error": "Empty prompt"}, 400
+
+        fast_hit = self._try_fast_routes(prompt, t_start)
+        if fast_hit is not None:
+            if "error" in fast_hit and "status_code" in fast_hit:
+                return {"error": fast_hit["error"]}, fast_hit["status_code"]
+            _append_session_turn(session_id, prompt, fast_hit.get("response", ""))
+            return fast_hit, 200
+
+        ctx = self._prepare_llm_context(
+            prompt,
+            max_tokens=max_tokens,
+            history=history,
+            session_id=session_id,
+        )
+        req_payload = ctx["req_payload"]
+        web_fast_res = ctx["web_res"]
+        has_fast_web = ctx["has_web"]
+        skill_name = ctx["skill_name"]
+        skill_ms = ctx["skill_ms"]
+        rag_context = ctx["rag_context"]
+        think = ctx["think"]
+        sc = ctx["sc"]
 
         target_brain = get_target_brain_url()
+        req_data = json.dumps(req_payload).encode("utf-8")
+
+        global _NODE1_COOLDOWN_UNTIL
+        now_m = time.monotonic()
+        preempt_active_node1()
+        if now_m < _NODE1_COOLDOWN_UNTIL or not _NODE1_SLOT_LOCK.acquire(timeout=4.0):
+            node2_url, node2_alive = find_live_node2_url()
+            if node2_alive:
+                try:
+                    req_node2 = urllib.request.Request(f"{node2_url}/completion", data=req_data, headers={"Content-Type": "application/json"})
+                    with urllib.request.urlopen(req_node2, timeout=15) as resp_n2:
+                        res_n2 = json.loads(resp_n2.read().decode("utf-8"))
+                        dt = (time.monotonic() - t_start) * 1000
+                        return {"response": res_n2.get("content", "").strip(), "tier": "TIER_2_NODE2_BUSY_FAILOVER", "latency_ms": round(dt, 2), "thinking": False}, 200
+                except Exception:
+                    pass
+            dt = (time.monotonic() - t_start) * 1000
+            return {
+                "response": "⏳ Мозг сейчас занят предыдущим запросом. Повтори через несколько секунд.",
+                "tier": "TIER_0_BUSY_SHEDDING",
+                "latency_ms": round(dt, 2),
+                "thinking": False
+            }, 200
+
         try:
-            req_data = json.dumps(req_payload).encode("utf-8")
+            t_llm0 = time.monotonic()
             req = urllib.request.Request(f"{target_brain}/completion", data=req_data, headers={"Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=90) as resp:
                 result = json.loads(resp.read().decode("utf-8"))
-                content = result.get("content", "").strip()
+                content = _strip_thinking_prefix(result.get("content", ""))
 
-                # Детекция и исполнение <tool_call> + 2-й проход синтеза ответа
-                tool_call_match = re.search(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", content, re.DOTALL)
+                # Детекция и исполнение <tool_call> + 2-й проход синтеза ответа (только если 1-й проход < 45с)
+                tool_call_match = None if (has_fast_web or (time.monotonic() - t_llm0) > 45.0) else re.search(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", content, re.DOTALL)
                 tool_execution = web_fast_res
                 if tool_call_match:
                     try:
@@ -3901,35 +5101,43 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
                         followup_prompt = (
                             f"{req_payload['prompt']}{content}<|im_end|>\n"
                             f"<|im_start|>user\n<tool_response>{tool_ctx}</tool_response>\n"
-                            f"Сформулируй краткий итоговый ответ пользователю на основе этих данных.<|im_end|>\n"
+                            f"Сформулируй краткий итоговый ответ пользователю строго по этим полям без додумывания.<|im_end|>\n"
                             f"<|im_start|>assistant\n<think>\n</think>\n"
                         )
                         followup_payload = {
                             "prompt": followup_prompt,
-                            "n_predict": 256,
-                            "temperature": 0.2,
+                            "n_predict": 160,
+                            "temperature": 0.1,
+                            "top_k": 20,
+                            "top_p": 0.8,
+                            "min_p": 0.08,
+                            "repeat_penalty": 1.03,
+                            "repeat_last_n": 64,
                             "cache_prompt": True,
-                            "stop": ["<|im_end|>", "<|endoftext|>"]
+                            "stop": ["<|im_end|>", "<|endoftext|>", "<|im_start|>", "</s>"]
                         }
                         req2 = urllib.request.Request(
                             f"{target_brain}/completion",
                             data=json.dumps(followup_payload).encode("utf-8"),
                             headers={"Content-Type": "application/json"}
                         )
-                        with urllib.request.urlopen(req2, timeout=90) as resp2:
+                        with urllib.request.urlopen(req2, timeout=60) as resp2:
                             res2 = json.loads(resp2.read().decode("utf-8"))
-                            synthesized = res2.get("content", "").strip()
+                            synthesized = _strip_thinking_prefix(res2.get("content", ""))
                             if synthesized:
                                 content = synthesized
                     except Exception as e:
                         tool_execution = {"error": f"Ошибка парсинга/исполнения tool_call: {e}"}
+
+                if content:
+                    _append_session_turn(session_id, prompt, content)
 
                 dt = (time.monotonic() - t_start) * 1000
                 assigned_tier = "TIER_3_DEEP_COT" if think else ("TIER_2_ZERO_COT_FAST_TOOL" if tool_execution else "TIER_2_ZERO_COT_BRAIN")
                 if skill_name:
                     assigned_tier += "_WITH_SKILL"
 
-                self.send_json({
+                return {
                     "response": content,
                     "tier": assigned_tier,
                     "complexity_score": sc,
@@ -3937,11 +5145,12 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
                     "skill_matched": skill_name or None,
                     "skill_retrieval_ms": round(skill_ms, 2),
                     "rag_context_used": bool(rag_context),
+                    "ctx_pct": ctx["ctx_pct"],
                     "latency_ms": round(dt, 2),
                     "tool_execution": tool_execution
-                })
+                }, 200
         except Exception as err_node1:
-            # FAILOVER НА NODE-2 (OnePlus Nord N10 @ :8081)
+            _NODE1_COOLDOWN_UNTIL = time.monotonic() + 20.0
             node2_url, node2_alive = find_live_node2_url()
             if node2_alive:
                 try:
@@ -3954,45 +5163,39 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
                         res_n2 = json.loads(resp_n2.read().decode("utf-8"))
                         content = res_n2.get("content", "").strip()
                         dt = (time.monotonic() - t_start) * 1000
-                        self.send_json({
+                        return {
                             "response": content,
                             "tier": "TIER_2_NODE2_FAILOVER_REFLEX",
                             "failover_from": "node1",
                             "node1_error": str(err_node1),
                             "latency_ms": round(dt, 2),
                             "thinking": False
-                        })
-                        return
-                except Exception as err_node2:
+                        }, 200
+                except Exception:
                     pass
 
             dt_fallback = (time.monotonic() - t_start) * 1000
-            if rag_context or skill_body:
-                ans_text = f"📚 [Локальная база знаний FTS5]: \n\n{rag_context or skill_body}"
-                assigned_tier = "TIER_1_LOCAL_FTS5_FALLBACK"
-            else:
-                ans_text = (
-                    "🤖 **Triad-Omni Шлюз на связи!**\n\n"
-                    "Нейромозг Qwen 9B на Mi 10T сейчас занят глубоким вычислением или выполняет цикл термо-отдыха.\n\n"
-                    "💡 **Что доступно прямо сейчас (мгновенный отклик < 1 мс):**\n"
-                    "• `статус` — живая телеметрия всех 3 смартфонов\n"
-                    "• `что умеешь` — подробные возможности и команды\n"
-                    "• `скиллы` — инструменты REA, graphify, artifacts-builder\n"
-                    "• `батарея` — заряд всех плат (RN4: 47% Li-poly, Mi 10T: 85%, N10: 67%)\n"
-                    "• `температура` — охлаждение кремния и тайминги отдыха\n"
-                    "• `картриджи` — горячее переключение LoRA в ОЗУ"
+            if has_fast_web:
+                snips = "\n".join(
+                    f"• {r.get('title','')}: {r.get('snippet','')} ({r.get('url','')})"
+                    for r in web_fast_res.get("results", [])[:3]
                 )
-                assigned_tier = "TIER_0_GATEWAY_FALLBACK"
+                ans_text = f"🌐 [Веб-сниппет без LLM-синтеза]:\n\n{snips}"
+                assigned_tier = "TIER_1_WEB_SNIPPET_FALLBACK"
+            else:
+                ans_text = "❌ Мозг Qwen 9B на Mi 10T не ответил вовремя или перегружен. Повтори запрос."
+                assigned_tier = "TIER_0_LLM_ERROR"
 
-            self.send_json({
+            return {
                 "response": ans_text,
                 "tier": assigned_tier,
                 "rag_context_used": bool(rag_context),
                 "skill_matched": skill_name or None,
                 "latency_ms": round(dt_fallback, 2),
                 "thinking": False
-            })
-            return
+            }, 200
+        finally:
+            _NODE1_SLOT_LOCK.release()
 
     def handle_telemetry(self, payload: Dict[str, Any]):
         node = str(payload.get("node", "")).lower()
@@ -4045,9 +5248,55 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
         except Exception as e:
             self.send_json({"error": f"Failed to switch LoRA: {str(e)}"}, status=500)
 
+def _kv_slot_request(action: str, name: str, slot_id: int = 0, timeout: float = 15.0) -> Dict[str, Any]:
+    """Сохраняет или восстанавливает KV-кэш слота llama-server через /slots/{id}?action=save|restore."""
+    safe_name = os.path.basename((name or "default").strip())
+    if not safe_name:
+        safe_name = "default"
+    if not safe_name.endswith(".bin"):
+        safe_name += ".bin"
+    url = f"{get_target_brain_url()}/slots/{int(slot_id)}?action={action}"
+    req_data = json.dumps({"filename": safe_name}).encode("utf-8")
+    req = urllib.request.Request(url, data=req_data, headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            body = resp.read().decode("utf-8", errors="replace")
+            try:
+                parsed = json.loads(body) if body else {}
+            except Exception:
+                parsed = {"raw": body}
+            return {"ok": True, "action": action, "slot": int(slot_id), "filename": safe_name, "data": parsed}
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode("utf-8", errors="replace")
+        return {"ok": False, "action": action, "slot": int(slot_id), "filename": safe_name, "status": e.code, "error": err_body}
+    except Exception as e:
+        return {"ok": False, "action": action, "slot": int(slot_id), "filename": safe_name, "status": 500, "error": str(e)}
+
+
+def save_kv_profile(name: str, slot_id: int = 0, timeout: float = 15.0) -> Dict[str, Any]:
+    """Сохраняет прогретый KV-профиль слота на диск llama-server."""
+    return _kv_slot_request("save", name, slot_id=slot_id, timeout=timeout)
+
+
+def restore_kv_profile(name: str, slot_id: int = 0, timeout: float = 15.0) -> Dict[str, Any]:
+    """Восстанавливает KV-профиль слота с диска llama-server."""
+    return _kv_slot_request("restore", name, slot_id=slot_id, timeout=timeout)
+
+
+class _QuietThreadingHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+
+    def handle_error(self, request, client_address):
+        import sys
+        _, exc, _ = sys.exc_info()
+        if isinstance(exc, (ConnectionResetError, BrokenPipeError)):
+            return
+        super().handle_error(request, client_address)
+
+
 def run_server(port=8000):
     import threading
-    ThreadingHTTPServer.allow_reuse_address = True
+    _QuietThreadingHTTPServer.allow_reuse_address = True
     ports = [port]
     for env_p in ["SECONDARY_PORT", "TERTIARY_PORT"]:
         ep = int(os.environ.get(env_p, 0))
@@ -4063,7 +5312,7 @@ def run_server(port=8000):
     servers = []
     for p in ports:
         try:
-            srv = ThreadingHTTPServer(("0.0.0.0", p), TriadRouterHandler)
+            srv = _QuietThreadingHTTPServer(("0.0.0.0", p), TriadRouterHandler)
             servers.append(srv)
             print(f"🚀 Triad-Omni Master Router v5.0 (Zero-Dependency) слушает на http://0.0.0.0:{p}")
             t = threading.Thread(target=srv.serve_forever, daemon=True)

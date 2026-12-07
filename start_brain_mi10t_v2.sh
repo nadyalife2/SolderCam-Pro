@@ -21,6 +21,7 @@ pgrep -f node_telemetry.sh >/dev/null || nohup "$HOME/node_telemetry.sh" >/dev/n
 
 MODEL_FILE="$HOME/models/brain.gguf"
 LLAMA="$HOME/llama.cpp/build/bin/llama-server"
+mkdir -p "$HOME/kv_slots"
 
 pkill -f llama-server 2>/dev/null
 sleep 1
@@ -28,7 +29,7 @@ sleep 1
 # Master Blueprint Launch v5.0:
 # -np 1: 100% KV-кэша отдано монопольному слоту ассистента (без накладных расходов 4 слотов)
 # --swa-full: полный размер SWA-кэша для включения KV-shifting на Qwen 3.5
-# -ctk f16 -ctv f16: полноточный KV-кэш для стабильного кэширования
+# -ctk q8_0 -ctv q8_0: квантованный KV-кэш для экономии RAM под DeepSeek-V4-Pro-Qwen3.5-9B-MTP IQ4_XS
 # -b 256 -ub 64: калибровка под L2/L3 кэш ядер Kryo 585 (Gold/Prime)
 # -lcd "$HOME/lookup.cache": Dynamic Prompt Lookup Decoding
 # --cache-reuse 256: мгновенный prefill системного промпта (<50 мс вместо 34 с)
@@ -38,11 +39,13 @@ nohup taskset -c 4,5,6,7 "$LLAMA" \
   --path "$HOME/web_ui" \
   -np 1 \
   -t 4 -tb 4 \
-  -c 4096 \
+  -c 8192 \
+  -fa on \
   -b 256 -ub 64 \
-  -ctk f16 -ctv f16 \
+  -ctk q8_0 -ctv q8_0 \
   --swa-full \
   -lcd "$HOME/lookup.cache" \
+  --slot-save-path "$HOME/kv_slots" \
   --cache-reuse 256 > "$HOME/brain.log" 2>&1 &
 
 echo "Triad-Omni Brain v5.0 (Single-Slot Hot-Cache) launched on port 8080!"

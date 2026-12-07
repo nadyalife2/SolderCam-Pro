@@ -313,7 +313,92 @@ def get_live_weather(city=""):
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
+def _extract_top_paragraphs(text, query="", top_k=3, max_chars=1800):
+    """Режет текст на абзацы и отбирает топ-K по совпадению слов с запросом."""
+    paragraphs = [p.strip() for p in re.split(r'\n\s*\n', text) if len(p.strip()) >= 20]
+    if not paragraphs:
+        return text[:max_chars]
+
+    q_words = set(re.findall(r'[a-zA-Zа-яА-ЯёЁ0-9]{3,}', query.lower()))
+    if q_words:
+        scored = []
+        for idx, p in enumerate(paragraphs):
+            p_words = set(re.findall(r'[a-zA-Zа-яА-ЯёЁ0-9]{3,}', p.lower()))
+            score = len(q_words & p_words)
+            scored.append((score, -idx, p))
+        scored.sort(reverse=True)
+        selected = [p for _, _, p in scored[:top_k]]
+    else:
+        selected = paragraphs[:top_k]
+
+    return "\n\n".join(selected)[:max_chars]
+
+
+def fetch_url_jina(url, query="", timeout=6.0, max_chars=1800):
+    """Читает веб-страницу в чистом Markdown через r.jina.ai на stdlib urllib.request."""
+    import urllib.request
+    import urllib.error
+
+    clean_url = url.strip()
+    if not clean_url.startswith(("http://", "https://")):
+        return None
+
+    jina_url = f"https://r.jina.ai/{clean_url}"
+    req = urllib.request.Request(
+        jina_url,
+        headers={"User-Agent": "TriadOmni-Melvin/1.0", "Accept": "text/plain"}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            text = resp.read().decode("utf-8", errors="replace").strip()
+            if not text:
+                return None
+            return _extract_top_paragraphs(text, query=query, top_k=3, max_chars=max_chars)
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError) as e:
+        print(f"Jina reader notice: {e}")
+        return None
+
+
+def save_web_fact_to_rag(query, answer):
+    """Сохраняет сжатый факт (1-2 предложения) в knowledge_rag.py с проверкой на дубли."""
+    try:
+        clean_ans = re.sub(r'^\*рыгает\*\s*', '', answer).strip()
+        sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', clean_ans) if s.strip()]
+        short_fact = " ".join(sentences[:2])[:400]
+        if len(short_fact) < 15:
+            return
+        existing = knowledge_rag.search_knowledge(query)
+        if existing and short_fact[:60].lower() in existing.lower():
+            return
+        knowledge_rag.add_fact(query[:120], short_fact, source="web_search")
+    except Exception as e:
+        print(f"RAG save notice: {e}")
+
+
+def log_trajectory(system_prompt, context, user_msg, assistant_msg, path="trajectories.jsonl"):
+    """Дописывает успешную траекторию в trajectories.jsonl через stdlib json.dumps."""
+    try:
+        record = {
+            "ts": time.time(),
+            "system": system_prompt,
+            "context": context,
+            "user": user_msg,
+            "assistant": assistant_msg
+        }
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    except Exception as e:
+        print(f"Trajectory log notice: {e}")
+
+
 def query_perplexity_or_web(query, persona="melvin"):
+    url_match = re.search(r'https?://\S+', query)
+    if url_match:
+        page_md = fetch_url_jina(url_match.group(0), query=query)
+        if page_md:
+            prefix = "*рыгает* Вытащил со страницы: " if persona == "rick" else "Содержимое страницы: "
+            return f"{prefix}{page_md}"
+
     if PERPLEXITY_API_KEY:
         try:
             sys_instruct = (
@@ -2562,6 +2647,8 @@ def chat():
                 web_ans = "*рыгает* " + web_ans
             dt = round(time.time() - t0, 2)
             save_memory("assistant", web_ans)
+            save_web_fact_to_rag(user_msg, web_ans)
+            log_trajectory(persona, "web_search", user_msg, web_ans)
             return jsonify({
                 "response": web_ans,
                 "persona": persona,

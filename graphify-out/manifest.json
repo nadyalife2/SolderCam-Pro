@@ -1,8 +1,8 @@
 {
   "app/build.gradle.kts": {
-    "mtime": 1792495194.850139,
-    "seen": 1794145471.2773378,
-    "ast_hash": "7d4c7a2d192aad348fc5c35efb4088d6",
+    "mtime": 1796058214.941864,
+    "seen": 1796068419.2972677,
+    "ast_hash": "3b684cd232ccf8c38786b8cfa1f8eec5",
     "semantic_hash": ""
   },
   "app/src/main/java/com/soldercam/pro/BatteryDiagnosticsActivity.kt": {
@@ -30,9 +30,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/com/soldercam/pro/MainActivity.kt": {
-    "mtime": 1796038306.1317675,
-    "seen": 1796041655.7260804,
-    "ast_hash": "f14e5100043e466841f1b97c01eb213b",
+    "mtime": 1796058001.6086211,
+    "seen": 1796068419.3002512,
+    "ast_hash": "c17a199e6f820e1d02545c8cafa8d83f",
     "semantic_hash": ""
   },
   "app/src/main/java/com/soldercam/pro/SolderCamApp.kt": {
@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "melvin_src/agent_orchestrator.py": {
-    "mtime": 1795340824.211776,
-    "seen": 1795344312.240511,
-    "ast_hash": "91e9747bb6709d3851ee8360bc737ef9",
+    "mtime": 1796384720.7879157,
+    "seen": 1796384768.7246785,
+    "ast_hash": "e3eb722d2c3c228ba90bbe6013726800",
     "semantic_hash": ""
   },
   "melvin_src/clean_header.py": {
@@ -3492,9 +3492,9 @@
     "semantic_hash": ""
   },
   "scripts/train_lora_unsloth.py": {
-    "mtime": 1795340824.8493705,
-    "seen": 1795344312.2515037,
-    "ast_hash": "5cbdf16b79fc1c126520ab693d49d200",
+    "mtime": 1796306954.2997873,
+    "seen": 1796307011.7449253,
+    "ast_hash": "279f4ef19277a77dbf9a388784d7e8f2",
     "semantic_hash": ""
   },
   "start_brain_mi10t.sh": {
@@ -3534,9 +3534,9 @@
     "semantic_hash": ""
   },
   "scripts/omni_fast_router_v4_9.py": {
-    "mtime": 1796028728.0057104,
-    "seen": 1796029033.6385455,
-    "ast_hash": "1dfe57224d8a0b4ac2251b5b23f13e05",
+    "mtime": 1796651000.0796938,
+    "seen": 1796651084.72351,
+    "ast_hash": "5368f92ba8b804e7b9190fbd1c5e1a4f",
     "semantic_hash": ""
   },
   "scripts/test_fast_router.py": {
@@ -3546,9 +3546,9 @@
     "semantic_hash": ""
   },
   "start_brain_mi10t_v2.sh": {
-    "mtime": 1795340820.636184,
-    "seen": 1795344312.2525039,
-    "ast_hash": "ad06d26a58b24725d7a9018e857ade1c",
+    "mtime": 1796649648.4835162,
+    "seen": 1796649726.591887,
+    "ast_hash": "c59a582df3fde065c8b6c3093ec73f2b",
     "semantic_hash": ""
   },
   "ARTICLES/38_OMNI_ROUTER_V4_9_AND_KRYO585_CACHE_TUNING.md": {
@@ -4044,9 +4044,9 @@
     "semantic_hash": ""
   },
   "web_ui/index.html": {
-    "mtime": 1795387080.419618,
-    "seen": 1795387229.040259,
-    "ast_hash": "cae2de865321a758ee7598292633b228",
+    "mtime": 1796650993.319564,
+    "seen": 1796651085.062397,
+    "ast_hash": "f159ce5978e0b6e7085424c4f20b3807",
     "semantic_hash": ""
   },
   "TriadOmni_App_Icon.png": {
@@ -4176,9 +4176,9 @@
     "semantic_hash": ""
   },
   "scripts/update_trainer_nb.py": {
-    "mtime": 1795340824.851371,
-    "seen": 1795344312.2515037,
-    "ast_hash": "72e9ad14b5d95a9419a0755c3aa868d6",
+    "mtime": 1796245850.5019765,
+    "seen": 1796245957.893702,
+    "ast_hash": "ae2921476d84694560ad60f4460d0e44",
     "semantic_hash": ""
   },
   "TRAINING_PACK_TOCHKA_PLAVLENIYA/README_TRAINING.md": {
@@ -4314,15 +4314,15 @@
     "semantic_hash": ""
   },
   "colab_package/build_harness_adapter_sft.py": {
-    "mtime": 1795340823.5299406,
-    "seen": 1795344312.2155263,
+    "mtime": 1795340824.732216,
+    "seen": 1796245957.7797713,
     "ast_hash": "9699b38d6a2c5e3a22a4a53a83218d6e",
     "semantic_hash": ""
   },
   "colab_package/card.json": {
-    "mtime": 1795280723.3970163,
-    "seen": 1795282964.4943955,
-    "ast_hash": "45c00e3727b1f85df5189cc34ed51b24",
+    "mtime": 1796245854.8427222,
+    "seen": 1796245957.7797713,
+    "ast_hash": "7e74670a426d62dd3f515d84b28232bb",
     "semantic_hash": ""
   },
   "colab_package/cartridge_manager.py": {
@@ -4362,8 +4362,8 @@
     "semantic_hash": ""
   },
   "colab_package/prune_vocab_head.py": {
-    "mtime": 1795340823.5359385,
-    "seen": 1795344312.2175252,
+    "mtime": 1795340824.822389,
+    "seen": 1796245957.780776,
     "ast_hash": "16d281a6d64963a4b1773520c02c8ab5",
     "semantic_hash": ""
   },
@@ -4566,9 +4566,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/com/soldercam/pro/ClusterNodeManager.kt": {
-    "mtime": 1796038274.5637088,
-    "seen": 1796041655.7260804,
-    "ast_hash": "e3ad4b2fffa2f04e9c5c4b60fc46afa7",
+    "mtime": 1796057982.527189,
+    "seen": 1796068419.3002512,
+    "ast_hash": "42e41e74e4382e8422dfbbf65b7948d3",
     "semantic_hash": ""
   },
   "scripts/clean_termux_pristine.sh": {
@@ -4704,9 +4704,9 @@
     "semantic_hash": ""
   },
   "scripts/start_router_mi10t.sh": {
-    "mtime": 1795340824.832382,
-    "seen": 1795344312.2515037,
-    "ast_hash": "0bbf65e7bce77818eef5f6e42681c594",
+    "mtime": 1796293084.1117995,
+    "seen": 1796293160.5759003,
+    "ast_hash": "1f672501f4c0c776f4f8e86ff9b9dae1",
     "semantic_hash": ""
   },
   "screenshots/mi10t_screen.png": {
@@ -6816,9 +6816,9 @@
     "semantic_hash": ""
   },
   "scripts/start_brain_mi10t.sh": {
-    "mtime": 1796039938.8731863,
-    "seen": 1796041655.8749151,
-    "ast_hash": "91282db3b355a0715c16468ff878a753",
+    "mtime": 1796307040.4780045,
+    "seen": 1796308427.5453389,
+    "ast_hash": "d2dcbf7be70aa7b96d26ac91cf2ddd89",
     "semantic_hash": ""
   },
   "scripts/start_router_rn4.sh": {
@@ -6891,6 +6891,906 @@
     "mtime": 1796038435.0239563,
     "seen": 1796041656.4158084,
     "ast_hash": "a78d33442d81992e6532a4fd5a8506af",
+    "semantic_hash": ""
+  },
+  "scripts/re_agent.py": {
+    "mtime": 1796066108.3530474,
+    "seen": 1796068419.3891885,
+    "ast_hash": "8b6687e18ba712b3b56e056c4cbe0aee",
+    "semantic_hash": ""
+  },
+  "scripts/re_swarm_judge.py": {
+    "mtime": 1796067480.2738013,
+    "seen": 1796068419.3891885,
+    "ast_hash": "f0ca52a9dfac767bbd97fc0db8d618b6",
+    "semantic_hash": ""
+  },
+  "ARTICLES/50_REDMI_NOTE4_PERMANENT_BOOTLOOP_IMMUNITY_AND_DUO_OMNI_BOOST.md": {
+    "mtime": 1796059362.0743594,
+    "seen": 1796068419.465574,
+    "ast_hash": "0a0fe8d5d8b7184cb5ad8cd3c1aafad2",
+    "semantic_hash": ""
+  },
+  "ARTICLES/51_IPHONE_5S_A1533_HARDWARE_SWARM_AUDIT_ACTIVATION_LOCK.md": {
+    "mtime": 1796068362.2864337,
+    "seen": 1796068419.465574,
+    "ast_hash": "c22f41fc5a462034192472c6fe1f0a52",
+    "semantic_hash": ""
+  },
+  "screenshots/redmi_note4_bootloop_fixed.png": {
+    "mtime": 1796056554.4442716,
+    "seen": 1796068419.8754601,
+    "ast_hash": "4f12db7c0abdbc2fa297b96af6121295",
+    "semantic_hash": ""
+  },
+  "screenshots/redmi_note4_desktop_live.png": {
+    "mtime": 1796056770.2147298,
+    "seen": 1796068419.8754601,
+    "ast_hash": "9f645b95d2fe4b547e56c0353adcec4d",
+    "semantic_hash": ""
+  },
+  "screenshots/redmi_note4_unlocked_desktop.png": {
+    "mtime": 1796056804.5774105,
+    "seen": 1796068419.8764791,
+    "ast_hash": "8cc2f35f08dae10a339e24afa51e9db7",
+    "semantic_hash": ""
+  },
+  "screenshots/redmi_note_4_flash_check.png": {
+    "mtime": 1796058597.7104979,
+    "seen": 1796068419.8774679,
+    "ast_hash": "90c8ff20ae456e78c5bf830924232df5",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_duo_verified.png": {
+    "mtime": 1796058931.7824,
+    "seen": 1796068419.9034026,
+    "ast_hash": "e8111c3381139cf786a72fd107ed53fe",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_soldercam_duo_live.png": {
+    "mtime": 1796058205.4683833,
+    "seen": 1796068419.920707,
+    "ast_hash": "0f42edcf0471df912fe1f248a144e754",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_soldercam_duo_running.png": {
+    "mtime": 1796058502.6635516,
+    "seen": 1796068419.920707,
+    "ast_hash": "3f4b1d5646cfdbf88b80954e41139dc4",
+    "semantic_hash": ""
+  },
+  "screenshots/soldercam_duo_boost_visible.png": {
+    "mtime": 1796058990.489843,
+    "seen": 1796068419.9342306,
+    "ast_hash": "f88aa82eff6aede920aeb8e3fc217f3d",
+    "semantic_hash": ""
+  },
+  "screenshots/soldercam_duo_screen.png": {
+    "mtime": 1796058951.651341,
+    "seen": 1796068419.9342306,
+    "ast_hash": "944f00222c13b6e309a7e565bb8a17cb",
+    "semantic_hash": ""
+  },
+  "ARTICLES/52_UNLOCKTOOL_REVERSE_ENGINEERING_HOW_IT_ACTUALLY_WORKS.md": {
+    "mtime": 1796069022.980232,
+    "seen": 1796069064.8551767,
+    "ast_hash": "16cdccfc71a1ccaac115af47eee0bca1",
+    "semantic_hash": ""
+  },
+  "ARTICLES/53_XIAOMI_MI10T_CAMERA_AND_FLASH_FAILURE_ANALYSIS_AVITO_PM8008.md": {
+    "mtime": 1796069574.1889076,
+    "seen": 1796069615.7868223,
+    "ast_hash": "1edca502898953eb2796b12db2fd7fad",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_camera_swarm_audit.png": {
+    "mtime": 1796069267.5297809,
+    "seen": 1796069616.1946678,
+    "ast_hash": "3b5252ba2883d806cb82931e1326b5c3",
+    "semantic_hash": ""
+  },
+  "PovaCam/app/build.gradle.kts": {
+    "mtime": 1796154699.7767427,
+    "seen": 1796245957.7612016,
+    "ast_hash": "36ffbf4e390766d9d4501cb357c368e4",
+    "semantic_hash": ""
+  },
+  "PovaCam/app/src/main/java/com/povacam/pro/BurstProcessor.kt": {
+    "mtime": 1796154692.8120344,
+    "seen": 1796245957.7612016,
+    "ast_hash": "afc0034e3773c7bfa4f9d15e68e98f4b",
+    "semantic_hash": ""
+  },
+  "PovaCam/app/src/main/java/com/povacam/pro/CameraGlRenderer.kt": {
+    "mtime": 1796145706.1088686,
+    "seen": 1796145946.774423,
+    "ast_hash": "ff826faf42d42f2b2cd37f3a4fbfe15b",
+    "semantic_hash": ""
+  },
+  "PovaCam/app/src/main/java/com/povacam/pro/ColorProfile.kt": {
+    "mtime": 1796134781.5970953,
+    "seen": 1796137020.03666,
+    "ast_hash": "50f4b55c0777d6403f4f66d8f738d294",
+    "semantic_hash": ""
+  },
+  "PovaCam/app/src/main/java/com/povacam/pro/MainActivity.kt": {
+    "mtime": 1796157436.234048,
+    "seen": 1796245957.7631998,
+    "ast_hash": "651aa6cac4133053f30139cc239e717a",
+    "semantic_hash": ""
+  },
+  "PovaCam/build.gradle.kts": {
+    "mtime": 1796128996.7472718,
+    "seen": 1796137020.03666,
+    "ast_hash": "87f690767dfdb5f3adbeda4b531031f6",
+    "semantic_hash": ""
+  },
+  "PovaCam/settings.gradle.kts": {
+    "mtime": 1796128994.840991,
+    "seen": 1796137020.03666,
+    "ast_hash": "cd00acaac68d8de9fad2ac0c2df867be",
+    "semantic_hash": ""
+  },
+  "dumps/doogee_b10pro/cpuinfo.txt": {
+    "mtime": 1796117800.200238,
+    "seen": 1796137020.2535398,
+    "ast_hash": "a0beb70b7a67b30f3be41d5a5f7aa535",
+    "semantic_hash": ""
+  },
+  "dumps/doogee_b10pro/getprop.txt": {
+    "mtime": 1796117794.3876874,
+    "seen": 1796137020.2535398,
+    "ast_hash": "ed9b23715cd62cb610a2118211eddf47",
+    "semantic_hash": ""
+  },
+  "dumps/doogee_b10pro/meminfo.txt": {
+    "mtime": 1796117800.0329282,
+    "seen": 1796137020.2535398,
+    "ast_hash": "340ed03f314794d65d9a227e196bb0f7",
+    "semantic_hash": ""
+  },
+  "dumps/doogee_b10pro/packages_3p.txt": {
+    "mtime": 1796117801.4550748,
+    "seen": 1796137020.2535398,
+    "ast_hash": "bff6f6d4714b021862f09f7abc507d03",
+    "semantic_hash": ""
+  },
+  "dumps/doogee_b10pro/packages_enabled.txt": {
+    "mtime": 1796117801.1615405,
+    "seen": 1796137020.2535398,
+    "ast_hash": "3dc8d475125b69f8411da864b70ae29f",
+    "semantic_hash": ""
+  },
+  "dumps/doogee_b10pro/packages_system.txt": {
+    "mtime": 1796117801.3157065,
+    "seen": 1796137020.2535398,
+    "ast_hash": "11a294b6c259059264001610eaafb451",
+    "semantic_hash": ""
+  },
+  "dumps/doogee_b10pro/processes.txt": {
+    "mtime": 1796117803.3776786,
+    "seen": 1796137020.2535398,
+    "ast_hash": "e3330fcf80846d8ded8c9d7457686987",
+    "semantic_hash": ""
+  },
+  "dumps/doogee_b10pro/services.txt": {
+    "mtime": 1796117802.2193882,
+    "seen": 1796137020.2535398,
+    "ast_hash": "a63cb8526948f9730f156018b844ebaf",
+    "semantic_hash": ""
+  },
+  "dumps/doogee_b10pro/top.txt": {
+    "mtime": 1796117800.9596627,
+    "seen": 1796137020.2535398,
+    "ast_hash": "3e8a5a17d0bb3db739b88d07114cf65c",
+    "semantic_hash": ""
+  },
+  "screenshots/doogee_b10pro_after_aot.png": {
+    "mtime": 1796118399.5025616,
+    "seen": 1796137020.4965627,
+    "ast_hash": "c853fe6b3bf9b6c5655b14e057294628",
+    "semantic_hash": ""
+  },
+  "screenshots/doogee_b10pro_after_debloat.png": {
+    "mtime": 1796118212.027806,
+    "seen": 1796137020.4965627,
+    "ast_hash": "c853fe6b3bf9b6c5655b14e057294628",
+    "semantic_hash": ""
+  },
+  "screenshots/doogee_b10pro_after_google_debloat.png": {
+    "mtime": 1796118266.0726907,
+    "seen": 1796137020.4965627,
+    "ast_hash": "ee8d99d5e2fb83d1cd5dcc701c8cf383",
+    "semantic_hash": ""
+  },
+  "screenshots/doogee_b10pro_screen.png": {
+    "mtime": 1796117787.2582524,
+    "seen": 1796137020.4965627,
+    "ast_hash": "152cc784c4690b2a5a507a4aadf1ce83",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_burst_photo.png": {
+    "mtime": 1796131432.7310393,
+    "seen": 1796137020.685775,
+    "ast_hash": "9ce55ba6242f7833315e46fc2ab98626",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_drawer_and_tests.png": {
+    "mtime": 1796136487.9501812,
+    "seen": 1796137020.685775,
+    "ast_hash": "39b331aed3015c5c6e6d215bf9fa169d",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_fixed.png": {
+    "mtime": 1796132456.161514,
+    "seen": 1796137020.685775,
+    "ast_hash": "39b331aed3015c5c6e6d215bf9fa169d",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_full_features.png": {
+    "mtime": 1796135096.421266,
+    "seen": 1796137020.685775,
+    "ast_hash": "ce5b0ec6c6fdc73e0de4a4a9f714b53a",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_launch.png": {
+    "mtime": 1796132130.8000472,
+    "seen": 1796137020.685775,
+    "ast_hash": "fefedf49ccf31c9ea05f03a4221ad702",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_pro_hud.png": {
+    "mtime": 1796132752.710574,
+    "seen": 1796137020.685775,
+    "ast_hash": "4d4865312aed62d5b358ec57d3e07ea9",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_pro_mode.png": {
+    "mtime": 1796133879.3114884,
+    "seen": 1796137020.685775,
+    "ast_hash": "39b331aed3015c5c6e6d215bf9fa169d",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_ru_ui.png": {
+    "mtime": 1796135909.4210398,
+    "seen": 1796137020.685775,
+    "ast_hash": "39b331aed3015c5c6e6d215bf9fa169d",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_video_mode.png": {
+    "mtime": 1796131434.4214332,
+    "seen": 1796137020.685775,
+    "ast_hash": "a2fc11faf9fc25b2d8304c5eebfb9118",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_zoom_10x.png": {
+    "mtime": 1796134464.07408,
+    "seen": 1796137020.685775,
+    "ast_hash": "39b331aed3015c5c6e6d215bf9fa169d",
+    "semantic_hash": ""
+  },
+  "screenshots/tecno_pova5_connected.png": {
+    "mtime": 1796128805.090407,
+    "seen": 1796137020.7732854,
+    "ast_hash": "652e965d1a1c95aaae59c420010d8fb5",
+    "semantic_hash": ""
+  },
+  ".qa-swarm/SKILL.md": {
+    "mtime": 1796145366.2144868,
+    "seen": 1796145946.9484487,
+    "ast_hash": "502e16d847abc32d957c6416e072df05",
+    "semantic_hash": ""
+  },
+  "AGENTS_ROADMAP.md": {
+    "mtime": 1796147089.630593,
+    "seen": 1796147132.496188,
+    "ast_hash": "116a8280f64e712e6f4f835fe5ab6ef2",
+    "semantic_hash": ""
+  },
+  "ARTICLES/povacam_tecno_pova5_camera2.md": {
+    "mtime": 1796145690.3075151,
+    "seen": 1796145946.9884217,
+    "ast_hash": "37349bd63fe9e125ca8edd6d6b5a0585",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_black_fixed.png": {
+    "mtime": 1796142471.2157862,
+    "seen": 1796145947.4070308,
+    "ast_hash": "b837f793cd8bb941f25cb7d2524f5a42",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_gallery_shutter.png": {
+    "mtime": 1796141148.463902,
+    "seen": 1796145947.40903,
+    "ast_hash": "39b331aed3015c5c6e6d215bf9fa169d",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_oom_fixed.png": {
+    "mtime": 1796140100.3305297,
+    "seen": 1796145947.40903,
+    "ast_hash": "39b331aed3015c5c6e6d215bf9fa169d",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_photo_fixed.png": {
+    "mtime": 1796139758.5590165,
+    "seen": 1796145947.40903,
+    "ast_hash": "ef298307763807e3f9c410237c1aa2e5",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_resume_fixed.png": {
+    "mtime": 1796141812.2776453,
+    "seen": 1796145947.4110262,
+    "ast_hash": "8f8ba2e46af5b88c0751c0912ca9a768",
+    "semantic_hash": ""
+  },
+  "screenshots/qa_front_after.png": {
+    "mtime": 1796144230.0388412,
+    "seen": 1796145947.415027,
+    "ast_hash": "4ee828c4f6c885a9fae75c3fe4db6c6b",
+    "semantic_hash": ""
+  },
+  "screenshots/qa_front_before.png": {
+    "mtime": 1796144014.2592976,
+    "seen": 1796145947.415027,
+    "ast_hash": "d47c6b4899bf91e0a183236ca2467a7d",
+    "semantic_hash": ""
+  },
+  "screenshots/qa_photo_video_check.png": {
+    "mtime": 1796144820.1949854,
+    "seen": 1796145947.415027,
+    "ast_hash": "bd5c1e560a3cc39f0f1dea2d1ec68019",
+    "semantic_hash": ""
+  },
+  "screenshots/qa_ui_drawer.png": {
+    "mtime": 1796143838.900114,
+    "seen": 1796145947.415027,
+    "ast_hash": "d9fd8a35e667b490951c4b4928426cd4",
+    "semantic_hash": ""
+  },
+  "screenshots/qa_ui_main.png": {
+    "mtime": 1796143816.056284,
+    "seen": 1796145947.415027,
+    "ast_hash": "fb6ee20124252a23075f0d8e8f67793d",
+    "semantic_hash": ""
+  },
+  "screenshots/qa_ui_resume.png": {
+    "mtime": 1796145541.14359,
+    "seen": 1796145947.415027,
+    "ast_hash": "10c9206b0ec26a458f1d7cbb6ca6197b",
+    "semantic_hash": ""
+  },
+  "\u0440\u0443\u0447\u043d\u043e\u0435 \u0442\u0435\u0441\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435 \u0430\u043d\u0434\u0440\u043e\u0438\u0434 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0439/README.md": {
+    "mtime": 1796147017.6568713,
+    "seen": 1796147132.5861337,
+    "ast_hash": "8faad3e4134149f6c03dd4a94c9ca9d5",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_neutral.png": {
+    "mtime": 1796146130.7817407,
+    "seen": 1796147133.01744,
+    "ast_hash": "1cb6941d765e59e93b41fbfe51c4aa56",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_pano_fixed.png": {
+    "mtime": 1796146636.2224889,
+    "seen": 1796147133.01744,
+    "ast_hash": "48ee7e31123d3f8e4415d93ea9bc5f0d",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_pano_mode.png": {
+    "mtime": 1796146380.5415952,
+    "seen": 1796147133.01744,
+    "ast_hash": "0f24d5c0e917a127d92ccc7136ff49f8",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_pano_verified.png": {
+    "mtime": 1796146952.3246,
+    "seen": 1796147133.01744,
+    "ast_hash": "60fcbc26f72a0f60c3f41aebacc33002",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_start.png": {
+    "mtime": 1796146105.1963794,
+    "seen": 1796147133.0204425,
+    "ast_hash": "6cdc578203ed18059ed8e0fb472fd749",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_video_done.png": {
+    "mtime": 1796146165.7627656,
+    "seen": 1796147133.0204425,
+    "ast_hash": "9a107f949383e48435b7da9caa8318e5",
+    "semantic_hash": ""
+  },
+  "scripts/build_graphify_v6_dataset.py": {
+    "mtime": 1796244872.196278,
+    "seen": 1796245957.8237443,
+    "ast_hash": "d7f923f4f2803ea99e3003801c5aefd7",
+    "semantic_hash": ""
+  },
+  "screenshots/manual_adb_final.png": {
+    "mtime": 1796155622.5956006,
+    "seen": 1796245958.3620193,
+    "ast_hash": "7f74c647808fc0bbe7fccff9864c339b",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_audit.png": {
+    "mtime": 1796155274.0100296,
+    "seen": 1796245958.5092964,
+    "ast_hash": "39b331aed3015c5c6e6d215bf9fa169d",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_e2e_01_cold_start.png": {
+    "mtime": 1796155528.8537545,
+    "seen": 1796245958.510296,
+    "ast_hash": "1f37258d2a5d47837ff144047bc695d7",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_e2e_02_after_photo.png": {
+    "mtime": 1796155585.9019418,
+    "seen": 1796245958.510296,
+    "ast_hash": "a2e5dfcdf329ca6e857aa29a35a6b096",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_e2e_03_gallery.png": {
+    "mtime": 1796155590.2077968,
+    "seen": 1796245958.510296,
+    "ast_hash": "90f89d31c25f872d8258fbd258c3d2d9",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_e2e_04_photo_mode.png": {
+    "mtime": 1796155619.9739294,
+    "seen": 1796245958.510296,
+    "ast_hash": "08c168417c0a9f88e2793f270073f59c",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_e2e_05_photo_taken.png": {
+    "mtime": 1796155647.1607542,
+    "seen": 1796245958.510296,
+    "ast_hash": "8fc69dc0f5681b4199b4a0baa54061e5",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_e2e_06_gallery.png": {
+    "mtime": 1796155655.0983236,
+    "seen": 1796245958.510296,
+    "ast_hash": "564ca37b2bfdb83a424458fad2e8f538",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_e2e_07_back_from_gallery.png": {
+    "mtime": 1796155659.9412243,
+    "seen": 1796245958.510296,
+    "ast_hash": "b0149cda812d421dd3dedea75a637ca2",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_e2e_08_gallery_open.png": {
+    "mtime": 1796155696.5002005,
+    "seen": 1796245958.510296,
+    "ast_hash": "6a733145b929cce3bf7e084400e5e5cc",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_e2e_09_back_from_gallery.png": {
+    "mtime": 1796155699.8583872,
+    "seen": 1796245958.510296,
+    "ast_hash": "669129898d4ba94ce09b6eec4bcb2c3a",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_e2e_10_video_mode.png": {
+    "mtime": 1796155703.468901,
+    "seen": 1796245958.510296,
+    "ast_hash": "72e71134beaff4376256a696be350b7c",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_e2e_11_video_rec.png": {
+    "mtime": 1796155707.0848563,
+    "seen": 1796245958.510296,
+    "ast_hash": "e31306320369f7e40258e73370de46c6",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_e2e_12_video_stop.png": {
+    "mtime": 1796155710.3775344,
+    "seen": 1796245958.510296,
+    "ast_hash": "d4c66aa92ab202430a45f439bff6bfc1",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_final_01_photo_ready.png": {
+    "mtime": 1796155763.8162062,
+    "seen": 1796245958.510296,
+    "ast_hash": "682df457df729a588a574d0ed012c1b0",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_final_02_gallery.png": {
+    "mtime": 1796155766.3938234,
+    "seen": 1796245958.510296,
+    "ast_hash": "f36986c62e266fa216fd2d1c0e3dcd89",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_final_03_back.png": {
+    "mtime": 1796155769.738669,
+    "seen": 1796245958.511296,
+    "ast_hash": "0c4c484bb50b6e7a7e01647c2c4f80c5",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_final_04_video_rec.png": {
+    "mtime": 1796155775.1150706,
+    "seen": 1796245958.511296,
+    "ast_hash": "e0af3be2bcc953f961a0a83af21c04ee",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_final_05_video_stop.png": {
+    "mtime": 1796155778.6158094,
+    "seen": 1796245958.511296,
+    "ast_hash": "365ebfca70549d51c61abf9ab6f9c2e0",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_live.png": {
+    "mtime": 1796155524.2825842,
+    "seen": 1796245958.5132937,
+    "ast_hash": "b97e61c34ba6da745d2919f627cb8a12",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_live_ev.png": {
+    "mtime": 1796155553.7455049,
+    "seen": 1796245958.5132937,
+    "ast_hash": "ec144fa824a990c312c9c0bb84bcb57a",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_ui_audit_ev_swipe.png": {
+    "mtime": 1796155260.9622872,
+    "seen": 1796245958.5192902,
+    "ast_hash": "4ee828c4f6c885a9fae75c3fe4db6c6b",
+    "semantic_hash": ""
+  },
+  "screenshots/povacam_ui_audit_main.png": {
+    "mtime": 1796155247.48748,
+    "seen": 1796245958.5192902,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_adb_connected_status.png": {
+    "mtime": 1796246187.5222707,
+    "seen": 1796291034.2284539,
+    "ast_hash": "fa2a7718e50b1419f26adf248de60c64",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_chat_diag.png": {
+    "mtime": 1796291416.5700593,
+    "seen": 1796292358.876441,
+    "ast_hash": "dba91335a50196c30d8c574246d984ff",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_melvin_initial.png": {
+    "mtime": 1796291852.3953137,
+    "seen": 1796292358.8894327,
+    "ast_hash": "bea6f124a709ccc251109da6df5c6b97",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_port8000_configured.png": {
+    "mtime": 1796292270.8562992,
+    "seen": 1796292358.8904324,
+    "ast_hash": "54afd889165de1323691b3090c6a80d4",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_qa_init.png": {
+    "mtime": 1796292345.5089276,
+    "seen": 1796293161.1436758,
+    "ast_hash": "4e0145b9b989eda193b4d86afd4f63d1",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_qa_kbd.png": {
+    "mtime": 1796292391.6451495,
+    "seen": 1796293161.1436758,
+    "ast_hash": "f47df3a9413cfea0a160f6d8d718c17e",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_qa_result.png": {
+    "mtime": 1796292965.7569144,
+    "seen": 1796293161.1436758,
+    "ast_hash": "371d38bba2ae0800bc739346b32ebf7c",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_qa_typed.png": {
+    "mtime": 1796292413.5995438,
+    "seen": 1796293161.1436758,
+    "ast_hash": "3b9163da822e807118504588adcd88da",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_qa_typed2.png": {
+    "mtime": 1796292453.1216197,
+    "seen": 1796293161.1436758,
+    "ast_hash": "a28accc78b03c97793846777b491ab39",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_qa_typed3.png": {
+    "mtime": 1796292472.967853,
+    "seen": 1796293161.1436758,
+    "ast_hash": "28c2c1c648454a04df7850b8b6c6b85c",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_qa_typed4.png": {
+    "mtime": 1796292490.321118,
+    "seen": 1796293161.1436758,
+    "ast_hash": "10d1f14ca6f73448ce1cf35e8a48565a",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_qa_typed5.png": {
+    "mtime": 1796292521.4360628,
+    "seen": 1796293161.1436758,
+    "ast_hash": "42d75a7264ef0364160190f8a69c947f",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_qa_weather.png": {
+    "mtime": 1796292541.9453356,
+    "seen": 1796293161.1436758,
+    "ast_hash": "a69e50d937c79bf901cdf5a7b3c79db0",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_qa_v2_currency.png": {
+    "mtime": 1796293227.2784805,
+    "seen": 1796294007.1684039,
+    "ast_hash": "79479cf710306dc9dea53cf99c9caa95",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_chat_tool_error.png": {
+    "mtime": 1796296574.7715304,
+    "seen": 1796297111.375917,
+    "ast_hash": "efef507946e4d6a7d18d00ad953b64ac",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_chat_tool_fixed.png": {
+    "mtime": 1796297057.6048472,
+    "seen": 1796297111.375917,
+    "ast_hash": "d78b6731facb3d71173c4644aa75f425",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_bug_latest.png": {
+    "mtime": 1796297939.3280318,
+    "seen": 1796298564.2171254,
+    "ast_hash": "952b3f081b0fc9e199ef0123428c3888",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_bug_consult.png": {
+    "mtime": 1796299058.8496366,
+    "seen": 1796305048.072939,
+    "ast_hash": "c274a7a7ce2538225e8ab184816d5ade",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_err_now.png": {
+    "mtime": 1796301577.6443226,
+    "seen": 1796305048.087929,
+    "ast_hash": "de22440c086bccd4f30e1e39338c28e7",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_lyra_audit_check.png": {
+    "mtime": 1796303728.3472517,
+    "seen": 1796305048.0889297,
+    "ast_hash": "a015c96206f4b93d74dbb55cb884f3c7",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_now_check.png": {
+    "mtime": 1796301366.8254066,
+    "seen": 1796305048.089931,
+    "ast_hash": "aa95426f36a119a7fe2405c6179cb962",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_now_online.png": {
+    "mtime": 1796301398.339932,
+    "seen": 1796305048.089931,
+    "ast_hash": "e03f32f29a53283200da7df30e998d12",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_qa_v3_fixed.png": {
+    "mtime": 1796298586.9496725,
+    "seen": 1796305048.0999303,
+    "ast_hash": "df5d3b45aeaaa3e363c460f067aca35e",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_sse_v6.png": {
+    "mtime": 1796300825.7400331,
+    "seen": 1796305048.1029277,
+    "ast_hash": "3e0440bcbace975a37fef2d7e12ab663",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_ui_chat_ready.png": {
+    "mtime": 1796305207.3885372,
+    "seen": 1796305512.128513,
+    "ast_hash": "66ced087a269ac44712143e65c6502f6",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_ui_reloaded.png": {
+    "mtime": 1796305173.37809,
+    "seen": 1796305512.128513,
+    "ast_hash": "6a9ac8c14804c432b15573560aae0fff",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_ui_fast_chat_fixed.png": {
+    "mtime": 1796305671.6987832,
+    "seen": 1796305738.7603788,
+    "ast_hash": "61c4b29360cf6c8e93e22b5ec5084a04",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_ui_chat_verified.png": {
+    "mtime": 1796305787.5794823,
+    "seen": 1796306029.910639,
+    "ast_hash": "17758fcb38da932c9997440be16bc411",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_ui_quickchips_verified.png": {
+    "mtime": 1796305994.2266786,
+    "seen": 1796306029.9116147,
+    "ast_hash": "6684e41cf9999e4eeb1e9b3d2f34400b",
+    "semantic_hash": ""
+  },
+  "cartridges/triad-omni-fast-tool_v6.0_20261203_0806/card.json": {
+    "mtime": 1796306847.1829185,
+    "seen": 1796307011.615115,
+    "ast_hash": "47cb2cad8aba2176c3696cd324760d43",
+    "semantic_hash": ""
+  },
+  "scripts/build_v6_1_lyra_dataset.py": {
+    "mtime": 1796313489.6107836,
+    "seen": 1796313573.0446084,
+    "ast_hash": "8a3aee393b525f82601abc2708bea962",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_v6_lora_deployed.png": {
+    "mtime": 1796307041.519869,
+    "seen": 1796308428.0581238,
+    "ast_hash": "8a43e94adf149336b0f9d8e9f550570c",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_antihallucination_verified.png": {
+    "mtime": 1796314350.075389,
+    "seen": 1796384483.6739013,
+    "ast_hash": "536add9c7c3a736c5564903d731cf722",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_node1_deploy.png": {
+    "mtime": 1796384584.2460399,
+    "seen": 1796384769.1877747,
+    "ast_hash": "47b2e0a243f617ba0ea66f1328d378f3",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_node1_v2_deploy.png": {
+    "mtime": 1796384736.6372569,
+    "seen": 1796384769.1887739,
+    "ast_hash": "3cb81865d75e059f502cb371e92b4ebd",
+    "semantic_hash": ""
+  },
+  "cluster_docs/12_Super_Reverse_Rust_and_Duo_Arbitration.md": {
+    "mtime": 1796648092.9436638,
+    "seen": 1796648211.4788928,
+    "ast_hash": "bd669b7f1fc38b54ad486826bacaee08",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_all_up.png": {
+    "mtime": 1796386459.4184475,
+    "seen": 1796648211.821687,
+    "ast_hash": "d8f383fd327c863a02ce169426bac72c",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_arbitration_check.png": {
+    "mtime": 1796640824.941277,
+    "seen": 1796648211.8236856,
+    "ast_hash": "9b1c878a4c8a82a5a6edaf904e1ace04",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_check_launch.png": {
+    "mtime": 1796385922.6222315,
+    "seen": 1796648211.838676,
+    "ast_hash": "6e16ef395071372c56a36ada50c0e855",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_live_status.png": {
+    "mtime": 1796640908.632703,
+    "seen": 1796648211.8466716,
+    "ast_hash": "a6e4395d147312d6373dedfc683496fe",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_orchestrator_up.png": {
+    "mtime": 1796386575.4119585,
+    "seen": 1796648211.8516707,
+    "ast_hash": "5f9e95b540c96dd6a94884b39357af86",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_running_24x7.png": {
+    "mtime": 1796386388.0596325,
+    "seen": 1796648211.8646615,
+    "ast_hash": "9a58a915e2938ee640eee39e23899165",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_super_reverse_check.png": {
+    "mtime": 1796640792.278838,
+    "seen": 1796648211.86966,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_termux_diag.png": {
+    "mtime": 1796386843.4898593,
+    "seen": 1796648211.86966,
+    "ast_hash": "2738a24ac0a9f97325dd7ce9af7671f6",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_termux_fixed.png": {
+    "mtime": 1796386751.8040981,
+    "seen": 1796648211.86966,
+    "ast_hash": "66285aaa1a6c89427f59c89e01fa7229",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_termux_issue.png": {
+    "mtime": 1796386702.4742374,
+    "seen": 1796648211.86966,
+    "ast_hash": "09953c1621595e3ff7396793f393242e",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_termux_new_tab.png": {
+    "mtime": 1796386891.3499608,
+    "seen": 1796648211.86966,
+    "ast_hash": "36937f9991d5c4db6ade253a826e5fb1",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_dl_check.png": {
+    "mtime": 1796649246.916031,
+    "seen": 1796649727.216824,
+    "ast_hash": "2cd61685def253c707f85ce35ca2cf1d",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_termux_restored.png": {
+    "mtime": 1796648458.1003509,
+    "seen": 1796649727.2528014,
+    "ast_hash": "5d413c409fc492356744475f35123fa8",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_v2_running.png": {
+    "mtime": 1796648565.3669631,
+    "seen": 1796649727.256797,
+    "ast_hash": "611a79be3630faae15d195beefd910ff",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_kv_slots.png": {
+    "mtime": 1796649688.8520918,
+    "seen": 1796650153.7382982,
+    "ast_hash": "5715ed26dd48d999844a71f539892a48",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_model_and_ui_check.png": {
+    "mtime": 1796650102.34726,
+    "seen": 1796650153.7412984,
+    "ast_hash": "17a2a3e2e89f6f764f4112d406e6c7c6",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_duo_omni_ui.png": {
+    "mtime": 1796650177.8009841,
+    "seen": 1796650214.2812364,
+    "ast_hash": "d78679f780c05bab51898312360c9054",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_chat_tab_before.png": {
+    "mtime": 1796650368.119951,
+    "seen": 1796650779.7223997,
+    "ast_hash": "ea5261ca49d22d3593598a89f39c5da0",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_chat_web_test.png": {
+    "mtime": 1796650666.684339,
+    "seen": 1796650779.7243981,
+    "ast_hash": "ad067fc81360223915e68e5a3902b171",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_chat_web_fixed.png": {
+    "mtime": 1796650836.9167206,
+    "seen": 1796651085.7095125,
+    "ast_hash": "d4fa9aa7ac0a78204e7351db5c18f3f0",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_duo_ui_chat.png": {
+    "mtime": 1796651070.2029288,
+    "seen": 1796651168.2197883,
+    "ast_hash": "640ccd9b82f7fc0e08e6d7fe6eeeba04",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_duo_ui_cluster.png": {
+    "mtime": 1796651072.6715055,
+    "seen": 1796651168.2197883,
+    "ast_hash": "e1d5b39c8f0cdc2f9f83a520db27a954",
     "semantic_hash": ""
   }
 }
