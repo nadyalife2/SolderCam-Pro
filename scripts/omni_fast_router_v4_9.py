@@ -395,6 +395,22 @@ def _get_session_history(session_id: str) -> List[Dict[str, str]]:
         return [dict(m) for m in _CHAT_SESSIONS.get(sid, [])]
 
 
+def _log_trajectory(user_msg: str, assistant_msg: str) -> None:
+    """Дописывает успешную пару вопрос/ответ в trajectories.jsonl для SFT-дообучения."""
+    try:
+        traj_path = BASE_DIR / "trajectories.jsonl"
+        rec = {
+            "ts": round(time.time(), 3),
+            "prompt": user_msg,
+            "response": assistant_msg,
+        }
+        with _CHAT_SESSIONS_LOCK:
+            with open(traj_path, "a", encoding="utf-8") as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
+
 def _append_session_turn(session_id: str, user_msg: str, assistant_msg: str) -> None:
     sid = (session_id or "default").strip() or "default"
     u = _strip_thinking_prefix(user_msg)
@@ -407,6 +423,7 @@ def _append_session_turn(session_id: str, user_msg: str, assistant_msg: str) -> 
         hist.append({"role": "assistant", "content": a})
         if len(hist) > _MAX_SESSION_TURNS:
             _CHAT_SESSIONS[sid] = hist[-_MAX_SESSION_TURNS:]
+    _log_trajectory(u, a)
 
 
 def _clear_session_history(session_id: str = None) -> None:
@@ -2626,7 +2643,12 @@ def _http_fetch_text(url: str, timeout: float = 4.5, max_bytes: int = 262144, ex
         return _decode_http_bytes(raw, ctype), ctype, final_url
 
 
-_STEM_TIME_SKIP = {"сейчас", "сегодня", "теперь", "ныне", "сегодн", "актуальн", "последн", "новост", "свеж", "происход"}
+_STEM_TIME_SKIP = {
+    "сейчас", "сегодня", "теперь", "ныне", "сегодн", "актуальн", "последн",
+    "новост", "свеж", "происход", "нового", "новое", "новые", "мире", "мир",
+    "latest", "newest", "version", "release", "current",
+}
+_SHORT_TECH_TERMS = {"ии", "ai", "ml", "5g", "os", "ос", "цб", "рф", "vk", "вк", "тг", "tg"}
 _CITY_STEM_ALIASES = {
     "питер": ["петербург", "спб"],
     "питере": ["петербург", "спб"],
@@ -2638,9 +2660,11 @@ _CITY_STEM_ALIASES = {
 
 
 def _query_stems(query: str) -> List[str]:
-    words = re.findall(r"[а-яёa-z0-9]{3,}", (query or "").lower())
+    words = re.findall(r"[а-яёa-z0-9]{2,}", (query or "").lower())
     stems: List[str] = []
     for w in words:
+        if len(w) == 2 and w not in _SHORT_TECH_TERMS:
+            continue
         if w in _STOP_TERMS or w in _STEM_TIME_SKIP:
             continue
         stems.append(w)
@@ -3022,8 +3046,10 @@ def web_search(query: str, max_results: int = 3) -> Dict[str, Any]:
         return ("wikipedia", [])
 
     def _run_github():
-        q_gh = urllib.parse.urlencode({"q": query, "per_page": max_results})
-        raw_gh = _http_get_bytes(f"https://api.github.com/search/repositories?{q_gh}", timeout=3.0, max_bytes=65536)
+        clean_gh = re.sub(r"\b(latest|newest|current|version|of|release|какая|последняя|версия|релиз)\b", " ", query, flags=re.I)
+        clean_gh = re.sub(r"\s+", " ", clean_gh).strip() or query
+        q_gh = urllib.parse.urlencode({"q": clean_gh, "sort": "stars", "order": "desc", "per_page": max_results})
+        raw_gh = _http_get_bytes(f"https://api.github.com/search/repositories?{q_gh}", timeout=4.5, max_bytes=65536)
         gh = json.loads(raw_gh.decode("utf-8", errors="ignore"))
         out = [
             {
@@ -3033,6 +3059,19 @@ def web_search(query: str, max_results: int = 3) -> Dict[str, Any]:
             }
             for repo in (gh.get("items") or [])[:max_results]
         ]
+        if out and re.search(r"\b(версия|version|release|релиз|latest)\b", query, re.I):
+            top_repo = out[0]["title"]
+            if "/" in top_repo:
+                try:
+                    rel_raw = _http_get_bytes(f"https://api.github.com/repos/{top_repo}/releases/latest", timeout=3.0, max_bytes=32768)
+                    rel_data = json.loads(rel_raw.decode("utf-8", errors="ignore"))
+                    tag = str(rel_data.get("tag_name") or "").strip()
+                    pub = str(rel_data.get("published_at") or "")[:10]
+                    if tag:
+                        rel_info = f"Latest release: {tag} ({pub})" if pub else f"Latest release: {tag}"
+                        out[0]["snippet"] = f"{rel_info}. {out[0]['snippet']}"[:450]
+                except Exception:
+                    pass
         return ("github_api", out)
 
     tasks = [
@@ -3055,7 +3094,7 @@ def web_search(query: str, max_results: int = 3) -> Dict[str, Any]:
     source_priority = {
         "wttr_live": 7, "news_rss": 5, "bing_html": 4, "duckduckgo_lite": 4,
         "wikipedia_ru": 3, "wikipedia_en": 3, "habr_rss": 3,
-        "duckduckgo_api": 2, "github_api": 1,
+        "duckduckgo_api": 2, "github_api": 6,
     }
     with ThreadPoolExecutor(max_workers=min(5, len(tasks))) as ex:
         futs = [(name, ex.submit(fn)) for name, fn in tasks]
@@ -3687,7 +3726,9 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
         elif clean_path == "/api/training/status":
             try:
                 import sys
-                sys.path.insert(0, str(BASE_DIR / "scripts"))
+                for p_dir in (str(BASE_DIR / "scripts"), str(BASE_DIR)):
+                    if p_dir not in sys.path:
+                        sys.path.insert(0, p_dir)
                 from training_tracker import load_training_state
                 self.send_json(load_training_state())
             except Exception as e:
@@ -3842,10 +3883,10 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
         Принимает бинарный поток .omni.zip архива из веб-интерфейса,
         сохраняет в папку cartridges/ проекта, распаковывает и валидирует.
         """
-        MAX_UPLOAD_SIZE = 150 * 1024 * 1024  # 150 МБ
+        MAX_UPLOAD_SIZE = 250 * 1024 * 1024  # 250 МБ
         length = int(self.headers.get("Content-Length", 0))
         if length > MAX_UPLOAD_SIZE:
-            self.send_json({"ok": False, "error": f"Превышен лимит размера: {length} > {MAX_UPLOAD_SIZE} байт (макс. 150 МБ)"}, status=413)
+            self.send_json({"ok": False, "error": f"Превышен лимит размера: {length} > {MAX_UPLOAD_SIZE} байт (макс. 250 МБ)"}, status=413)
             return
         filename = self.headers.get("X-Filename", "")
         if not filename:
@@ -4927,7 +4968,7 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
             t_reader = threading.Thread(target=reader_worker, daemon=True)
             t_reader.start()
 
-            ttft_budget = 85.0
+            ttft_budget = 150.0
             idle_budget = max(14.0, 5.0 / max(0.2, _EVAL_EWMA))
             got_first = False
             last_activity = time.monotonic()
@@ -5002,7 +5043,14 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
                     budget = idle_budget if got_first else ttft_budget
                     if elapsed_idle > budget:
                         cancel_ev.set()
-                        finalize(tier="TIER_0_TIMEOUT", error=f"watchdog_{'idle' if got_first else 'ttft'}_timeout", latency_ms=(time.monotonic() - t0) * 1000, ctx_pct=ctx["ctx_pct"])
+                        if has_web and not got_first:
+                            snips = "\n".join(f"• {r.get('title','')}: {r.get('snippet','')}" for r in web_res.get("results", [])[:3])
+                            fb_text = f"🌐 [Веб-сниппет]:\n{snips}"
+                            self._sse_send({"token": fb_text})
+                            _append_session_turn(session_id, prompt, fb_text)
+                            finalize(tier="TIER_1_WEB_SNIPPET_FALLBACK", latency_ms=(time.monotonic() - t0) * 1000, ctx_pct=ctx["ctx_pct"])
+                        else:
+                            finalize(tier="TIER_0_TIMEOUT", error=f"watchdog_{'idle' if got_first else 'ttft'}_timeout", latency_ms=(time.monotonic() - t0) * 1000, ctx_pct=ctx["ctx_pct"])
                         return
         finally:
             _NODE1_SLOT_LOCK.release()

@@ -3492,9 +3492,9 @@
     "semantic_hash": ""
   },
   "scripts/train_lora_unsloth.py": {
-    "mtime": 1796306954.2997873,
-    "seen": 1796307011.7449253,
-    "ast_hash": "279f4ef19277a77dbf9a388784d7e8f2",
+    "mtime": 1796653232.0675137,
+    "seen": 1796653300.6854775,
+    "ast_hash": "c10eb4133c7cff97e19f899f0f12f198",
     "semantic_hash": ""
   },
   "start_brain_mi10t.sh": {
@@ -3534,9 +3534,9 @@
     "semantic_hash": ""
   },
   "scripts/omni_fast_router_v4_9.py": {
-    "mtime": 1796651000.0796938,
-    "seen": 1796651084.72351,
-    "ast_hash": "5368f92ba8b804e7b9190fbd1c5e1a4f",
+    "mtime": 1796653329.1140134,
+    "seen": 1796653394.4994226,
+    "ast_hash": "6e3db2f922808969bc7c738d13a89df7",
     "semantic_hash": ""
   },
   "scripts/test_fast_router.py": {
@@ -3546,9 +3546,9 @@
     "semantic_hash": ""
   },
   "start_brain_mi10t_v2.sh": {
-    "mtime": 1796649648.4835162,
-    "seen": 1796649726.591887,
-    "ast_hash": "c59a582df3fde065c8b6c3093ec73f2b",
+    "mtime": 1796652569.4160037,
+    "seen": 1796652636.7024982,
+    "ast_hash": "cfe1e5bd60081120894d3a2aa1070e42",
     "semantic_hash": ""
   },
   "ARTICLES/38_OMNI_ROUTER_V4_9_AND_KRYO585_CACHE_TUNING.md": {
@@ -4044,9 +4044,9 @@
     "semantic_hash": ""
   },
   "web_ui/index.html": {
-    "mtime": 1796650993.319564,
-    "seen": 1796651085.062397,
-    "ast_hash": "f159ce5978e0b6e7085424c4f20b3807",
+    "mtime": 1796652478.6919057,
+    "seen": 1796652636.8594015,
+    "ast_hash": "8e74e4901825c0aeba7546b97761fadc",
     "semantic_hash": ""
   },
   "TriadOmni_App_Icon.png": {
@@ -7791,6 +7791,42 @@
     "mtime": 1796651072.6715055,
     "seen": 1796651168.2197883,
     "ast_hash": "e1d5b39c8f0cdc2f9f83a520db27a954",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_hang_check.png": {
+    "mtime": 1796651711.1953344,
+    "seen": 1796651828.7918565,
+    "ast_hash": "7e3f13620e65cbcd28d80ad98862ef8a",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_audit_start.png": {
+    "mtime": 1796652426.6697826,
+    "seen": 1796652637.1908169,
+    "ast_hash": "ad2a322715a59b8947d0cd3f34381b99",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_hang_fixed.png": {
+    "mtime": 1796651805.852308,
+    "seen": 1796652637.2207968,
+    "ast_hash": "beabd988c2b3e61d47c8c76b36c23405",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_audit_final.png": {
+    "mtime": 1796652651.3580155,
+    "seen": 1796653301.5455341,
+    "ast_hash": "43d8bee4758149a9191b2738a54cd8e4",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_chat_web_adequacy.png": {
+    "mtime": 1796653124.6061628,
+    "seen": 1796653301.6514702,
+    "ast_hash": "a81cff06e2c8c4f51e2d8e52d8434bac",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_final_polished.png": {
+    "mtime": 1796653279.2568383,
+    "seen": 1796653395.0686703,
+    "ast_hash": "6ec589efa8c8daf8cf42d45781766cfd",
     "semantic_hash": ""
   }
 }

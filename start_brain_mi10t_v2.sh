@@ -41,11 +41,9 @@ nohup taskset -c 4,5,6,7 "$LLAMA" \
   -t 4 -tb 4 \
   -c 8192 \
   -fa on \
-  -b 256 -ub 64 \
+  -b 512 -ub 256 \
   -ctk q8_0 -ctv q8_0 \
-  --swa-full \
   -lcd "$HOME/lookup.cache" \
-  --slot-save-path "$HOME/kv_slots" \
-  --cache-reuse 256 > "$HOME/brain.log" 2>&1 &
+  --slot-save-path "$HOME/kv_slots" > "$HOME/brain.log" 2>&1 &
 
 echo "Triad-Omni Brain v5.0 (Single-Slot Hot-Cache) launched on port 8080!"

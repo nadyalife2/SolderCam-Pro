@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Triad-Omni Fast-Path Harness Adapter LoRA Training Pipeline v5.2
+Duo Omni Fast-Path Harness Adapter LoRA Training Pipeline v5.2
 Запускается в Google Colab T4 (16GB VRAM) или на машине с >=8GB VRAM.
 Обучает Qwen3.5-9B или Qwen2.5-7B на агентном датасете triad_omni_harness_sft.jsonl.
 
@@ -27,12 +27,12 @@ from unsloth import FastLanguageModel
 from trl import SFTTrainer, SFTConfig
 from datasets import load_dataset
 
-BASE_MODEL = os.environ.get("BASE_MODEL", "Qwen/Qwen3.5-9B")
-DEFAULT_DATA_FILE = "datasets/triad_omni_harness_sft.jsonl"
+BASE_MODEL = os.environ.get("BASE_MODEL", "Jackrong/DeepSeek-V4-Pro-Qwen3.5-9B-MTP")
+DEFAULT_DATA_FILE = "datasets/triad_omni_v6_1_lyra_sft.jsonl"
 OUTPUT_DIR = "outputs_triad_harness_master"
 ADAPTER_NAME = "triad_harness_adapter_r32"
 CARTRIDGE_SLUG = "triad-omni-fast-tool"
-CARTRIDGE_VERSION = "v5.2"
+CARTRIDGE_VERSION = "v6.1"
 MAX_SEQ_LENGTH = 2048
 
 # Канареечные тесты: 3 системных инструмента + 2 общих теста
@@ -61,7 +61,7 @@ def run_canary_tests(model, tokenizer):
         print(f"  👉 Ответ: {resp.strip()[:200]}...")
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Triad-Omni Harness Adapter LoRA Trainer")
+    parser = argparse.ArgumentParser(description="Duo Omni Harness Adapter LoRA Trainer")
     parser.add_argument("--dataset", type=str, default=DEFAULT_DATA_FILE, help="Путь к jsonl датасету")
     parser.add_argument("--rank", type=int, default=32, help="LoRA Rank (по умолчанию 32 для Harness-Adapter)")
     parser.add_argument("--alpha", type=int, default=64, help="LoRA Alpha (по умолчанию 64)")
@@ -73,7 +73,7 @@ def parse_args():
 def main():
     args = parse_args()
     print("=" * 60)
-    print("⚡ TRIAD-OMNI: FAST-PATH HARNESS ADAPTER TRAINING (v5.2)")
+    print("⚡ DUO OMNI: FAST-PATH HARNESS ADAPTER TRAINING (v5.2)")
     print(f"🎯 Архитектура: Harness-Adapter (Zero-CoT Tool Execution, pi-adapted)")
     print(f"📦 Базовая модель:  {args.base_model}")
     print(f"🎛️ LoRA Конфиг:    Rank={args.rank}, Alpha={args.alpha} (Scale={args.alpha/args.rank:.2f})")
@@ -104,8 +104,22 @@ def main():
     if not os.path.exists(args.dataset):
         raise FileNotFoundError(f"Файл датасета {args.dataset} не найден! Запустите scripts/build_harness_adapter_sft.py.")
 
-    print(f"📂 Загрузка и разбивка датасета {args.dataset}...")
-    dataset = load_dataset("json", data_files=args.dataset, split="train").train_test_split(test_size=0.1)
+    print(f"📂 Загрузка, дедупликация и сплит датасета {args.dataset} (до апсемплинга, по схеме Lyra)...")
+    import re
+    raw_ds = load_dataset("json", data_files=args.dataset, split="train")
+    seen_keys = set()
+    keep_indices = []
+    for idx, row in enumerate(raw_ds):
+        msgs = row.get("messages") or []
+        u_txt = next((m.get("content", "") for m in msgs if m.get("role") == "user"), "")
+        a_txt = next((m.get("content", "") for m in msgs if m.get("role") == "assistant"), "")
+        key = re.sub(r"\W+", " ", f"{u_txt} {a_txt}".lower()).strip()
+        if key and key not in seen_keys:
+            seen_keys.add(key)
+            keep_indices.append(idx)
+    dedup_ds = raw_ds.select(keep_indices)
+    print(f"🧹 Дедупликация: {len(raw_ds)} -> {len(dedup_ds)} уникальных сэмплов")
+    dataset = dedup_ds.train_test_split(test_size=0.1, seed=42)
 
     def formatting_prompts_func(examples):
         convos = examples["messages"]
@@ -131,6 +145,7 @@ def main():
         fp16=True,
         bf16=False,
         neftune_noise_alpha=5.0,
+        group_by_length=True, # Бакетное выравнивание длин (Lyra Failure Ledger #08)
         logging_steps=2,
         eval_strategy="epoch",
         output_dir=OUTPUT_DIR,
@@ -152,6 +167,18 @@ def main():
         packing=False,
         args=training_args,
     )
+
+    # Маскирование лосса только на репликах ассистента + EOS (Lyra Second Voice)
+    try:
+        from unsloth.chat_templates import train_on_responses_only
+        trainer = train_on_responses_only(
+            trainer,
+            instruction_part="<|im_start|>user\n",
+            response_part="<|im_start|>assistant\n",
+        )
+        print("🎯 Включено маскирование лосса (assistant-only loss masking).")
+    except Exception as exc:
+        print(f"⚠️ train_on_responses_only недоступен ({exc}); используется стандартный SFTTrainer.")
 
     print("🔥 Старт обучения Fast-Path Harness Adapter LoRA...")
     trainer.train()
@@ -176,8 +203,8 @@ def main():
         "mode": "fast_path_harness_adapter",
         "thinking": "disabled",
         "base": args.base_model,
-        "device_target": "Xiaomi Mi 10T 5G (Snapdragon 865) / OnePlus Nord N10 5G",
-        "description": "Fast-Path Harness Adapter: детерминированный вызов инструментов кластера Triad-Omni без задержек CoT-рассуждений"
+        "device_target": "Duo Omni: Xiaomi Mi 10T 5G (Snapdragon 865) + Xiaomi Redmi Note 4",
+        "description": "Fast-Path Harness Adapter: детерминированный вызов инструментов кластера Duo Omni без задержек CoT-рассуждений"
     }
     with open(os.path.join(ADAPTER_NAME, "card.json"), "w", encoding="utf-8") as f:
         json.dump(card_json, f, ensure_ascii=False, indent=2)
@@ -186,7 +213,7 @@ def main():
     print("\n📦 Экспорт в runtime GGUF-картридж для llama.cpp на Android:")
     print(f"python llama.cpp/convert_lora_to_gguf.py {ADAPTER_NAME} --base {args.base_model} --outtype f16 --outfile adapter.gguf")
     print(f"zip {CARTRIDGE_SLUG}_{CARTRIDGE_VERSION}.omni.zip adapter.gguf card.json")
-    print(f"\n🚀 Раскатка на Mi 10T / Nord N10: --lora-scaled adapter.gguf 1.0")
+    print(f"\n🚀 Раскатка на Duo Omni (Mi 10T + Redmi Note 4): --lora-scaled adapter.gguf 1.0")
 
 if __name__ == "__main__":
     main()
