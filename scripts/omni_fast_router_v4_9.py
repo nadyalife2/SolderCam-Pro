@@ -371,11 +371,85 @@ _THINK_TAG_RE = re.compile(r"^\s*<think>.*?</think>\s*", re.S)
 _CHAT_SESSIONS_LOCK = threading.Lock()
 _CHAT_SESSIONS: Dict[str, List[Dict[str, str]]] = {}
 _MAX_SESSION_TURNS = 16  # 8 пар user/assistant
+_CHAT_TTL_DAYS = 60
+_CHAT_DB_PATH = BASE_DIR / "chat_history.db"
 _SYSTEM_PROMPT_STATIC = (
-    "Ты ИИ Triad-Omni (Mi 10T). Отвечай кратко, точно и только по фактам из контекста: интернет-поиска, БЗ или <tool_response>. "
+    "Ты ИИ Triad-Omni (Mi 10T). Отвечай подробно, структурно и по делу, опираясь на факты из контекста: интернет-поиска, БЗ или <tool_response>. "
     "СТРОГИЙ ЗАПРЕТ НА ВЫДУМЫВАНИЕ: никогда не додумывай факты, версии, цены, URL, команды, даты, числа, логи и показания датчиков. "
     "Если нужных данных нет в переданном контексте или ты не уверен — честно ответь, что данных в БЗ и сети недостаточно, и не галлюцинируй."
 )
+
+
+def _connect_chat_db() -> sqlite3.Connection:
+    conn = sqlite3.connect(str(_CHAT_DB_PATH), timeout=10.0, check_same_thread=False)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=NORMAL")
+    return conn
+
+
+def _init_chat_db() -> None:
+    try:
+        with _CHAT_SESSIONS_LOCK:
+            conn = _connect_chat_db()
+            try:
+                with conn:
+                    conn.execute(
+                        """
+                        CREATE TABLE IF NOT EXISTS chats (
+                            session_id TEXT PRIMARY KEY,
+                            title TEXT,
+                            created_at INTEGER,
+                            updated_at INTEGER
+                        )
+                        """
+                    )
+                    conn.execute(
+                        """
+                        CREATE TABLE IF NOT EXISTS chat_messages (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            session_id TEXT,
+                            role TEXT,
+                            content TEXT,
+                            ts INTEGER
+                        )
+                        """
+                    )
+                    conn.execute(
+                        "CREATE INDEX IF NOT EXISTS idx_chat_messages_sid ON chat_messages(session_id, id)"
+                    )
+            finally:
+                conn.close()
+    except Exception as e:
+        print(f"⚠️ Ошибка инициализации chat_history.db: {e}", flush=True)
+
+
+def _cleanup_expired_chats(ttl_days: int = _CHAT_TTL_DAYS) -> int:
+    cutoff = int(time.time()) - int(ttl_days) * 86400
+    deleted = 0
+    try:
+        with _CHAT_SESSIONS_LOCK:
+            conn = _connect_chat_db()
+            try:
+                with conn:
+                    rows = conn.execute(
+                        "SELECT session_id FROM chats WHERE updated_at < ?",
+                        (cutoff,),
+                    ).fetchall()
+                    expired_ids = [r[0] for r in rows if r and r[0]]
+                    if expired_ids:
+                        conn.execute(
+                            "DELETE FROM chat_messages WHERE session_id IN (SELECT session_id FROM chats WHERE updated_at < ?)",
+                            (cutoff,),
+                        )
+                        cur = conn.execute("DELETE FROM chats WHERE updated_at < ?", (cutoff,))
+                        deleted = cur.rowcount if cur.rowcount is not None else len(expired_ids)
+                        for sid in expired_ids:
+                            _CHAT_SESSIONS.pop(sid, None)
+            finally:
+                conn.close()
+    except Exception as e:
+        print(f"⚠️ Ошибка авто-очистки chat_history.db: {e}", flush=True)
+    return deleted
 
 
 def _strip_thinking_prefix(text: str) -> str:
@@ -392,7 +466,23 @@ def _est_tokens(text: str) -> int:
 def _get_session_history(session_id: str) -> List[Dict[str, str]]:
     sid = (session_id or "default").strip() or "default"
     with _CHAT_SESSIONS_LOCK:
-        return [dict(m) for m in _CHAT_SESSIONS.get(sid, [])]
+        if sid in _CHAT_SESSIONS:
+            return [dict(m) for m in _CHAT_SESSIONS[sid]]
+        try:
+            conn = _connect_chat_db()
+            try:
+                rows = conn.execute(
+                    "SELECT role, content FROM chat_messages WHERE session_id = ? ORDER BY id DESC LIMIT ?",
+                    (sid, _MAX_SESSION_TURNS),
+                ).fetchall()
+            finally:
+                conn.close()
+            hist = [{"role": r[0], "content": r[1]} for r in reversed(rows) if r[0] in ("user", "assistant") and r[1]]
+            if hist:
+                _CHAT_SESSIONS[sid] = hist
+            return [dict(m) for m in hist]
+        except Exception:
+            return []
 
 
 def _log_trajectory(user_msg: str, assistant_msg: str) -> None:
@@ -417,21 +507,152 @@ def _append_session_turn(session_id: str, user_msg: str, assistant_msg: str) -> 
     a = _strip_thinking_prefix(assistant_msg)
     if not u or not a:
         return
+    now_ts = int(time.time())
+    title_candidate = " ".join(u.split())[:50].strip() or "Новый чат"
     with _CHAT_SESSIONS_LOCK:
         hist = _CHAT_SESSIONS.setdefault(sid, [])
         hist.append({"role": "user", "content": u})
         hist.append({"role": "assistant", "content": a})
         if len(hist) > _MAX_SESSION_TURNS:
             _CHAT_SESSIONS[sid] = hist[-_MAX_SESSION_TURNS:]
+        try:
+            conn = _connect_chat_db()
+            try:
+                with conn:
+                    row = conn.execute(
+                        "SELECT title FROM chats WHERE session_id = ?",
+                        (sid,),
+                    ).fetchone()
+                    if row is None:
+                        conn.execute(
+                            "INSERT INTO chats(session_id, title, created_at, updated_at) VALUES(?, ?, ?, ?)",
+                            (sid, title_candidate, now_ts, now_ts),
+                        )
+                    else:
+                        existing_title = (row[0] or "").strip()
+                        if existing_title:
+                            conn.execute(
+                                "UPDATE chats SET updated_at = ? WHERE session_id = ?",
+                                (now_ts, sid),
+                            )
+                        else:
+                            conn.execute(
+                                "UPDATE chats SET title = ?, updated_at = ? WHERE session_id = ?",
+                                (title_candidate, now_ts, sid),
+                            )
+                    conn.execute(
+                        "INSERT INTO chat_messages(session_id, role, content, ts) VALUES(?, 'user', ?, ?)",
+                        (sid, u, now_ts),
+                    )
+                    conn.execute(
+                        "INSERT INTO chat_messages(session_id, role, content, ts) VALUES(?, 'assistant', ?, ?)",
+                        (sid, a, now_ts),
+                    )
+            finally:
+                conn.close()
+        except Exception as e:
+            print(f"⚠️ Ошибка записи в chat_history.db: {e}", flush=True)
     _log_trajectory(u, a)
 
 
 def _clear_session_history(session_id: str = None) -> None:
+    sid = (session_id or "").strip()
     with _CHAT_SESSIONS_LOCK:
-        if session_id:
-            _CHAT_SESSIONS.pop(session_id, None)
+        if sid:
+            _CHAT_SESSIONS.pop(sid, None)
         else:
             _CHAT_SESSIONS.clear()
+        try:
+            conn = _connect_chat_db()
+            try:
+                with conn:
+                    if sid:
+                        conn.execute("DELETE FROM chat_messages WHERE session_id = ?", (sid,))
+                        conn.execute("DELETE FROM chats WHERE session_id = ?", (sid,))
+                    else:
+                        conn.execute("DELETE FROM chat_messages")
+                        conn.execute("DELETE FROM chats")
+            finally:
+                conn.close()
+        except Exception as e:
+            print(f"⚠️ Ошибка очистки chat_history.db: {e}", flush=True)
+
+
+def _list_chats() -> List[Dict[str, Any]]:
+    with _CHAT_SESSIONS_LOCK:
+        try:
+            conn = _connect_chat_db()
+            try:
+                rows = conn.execute(
+                    """
+                    SELECT c.session_id, COALESCE(c.title, ''), COALESCE(c.updated_at, 0), COUNT(m.id) AS msg_count
+                    FROM chats c
+                    LEFT JOIN chat_messages m ON c.session_id = m.session_id
+                    GROUP BY c.session_id
+                    ORDER BY c.updated_at DESC
+                    """
+                ).fetchall()
+            finally:
+                conn.close()
+            return [
+                {
+                    "session_id": r[0],
+                    "title": r[1] or r[0],
+                    "updated_at": int(r[2] or 0),
+                    "msg_count": int(r[3] or 0),
+                }
+                for r in rows
+            ]
+        except Exception:
+            return []
+
+
+def _get_chat_messages(session_id: str) -> List[Dict[str, Any]]:
+    sid = (session_id or "").strip()
+    if not sid:
+        return []
+    with _CHAT_SESSIONS_LOCK:
+        try:
+            conn = _connect_chat_db()
+            try:
+                rows = conn.execute(
+                    "SELECT role, content, ts FROM chat_messages WHERE session_id = ? ORDER BY id ASC",
+                    (sid,),
+                ).fetchall()
+            finally:
+                conn.close()
+            return [
+                {"role": r[0], "content": r[1], "ts": int(r[2] or 0)}
+                for r in rows
+            ]
+        except Exception:
+            return []
+
+
+def _delete_chat(session_id: str) -> bool:
+    sid = (session_id or "").strip()
+    if not sid:
+        return False
+    with _CHAT_SESSIONS_LOCK:
+        existed = sid in _CHAT_SESSIONS
+        _CHAT_SESSIONS.pop(sid, None)
+        try:
+            conn = _connect_chat_db()
+            try:
+                with conn:
+                    c1 = conn.execute("DELETE FROM chat_messages WHERE session_id = ?", (sid,))
+                    c2 = conn.execute("DELETE FROM chats WHERE session_id = ?", (sid,))
+                    if (c1.rowcount or 0) > 0 or (c2.rowcount or 0) > 0:
+                        existed = True
+            finally:
+                conn.close()
+        except Exception as e:
+            print(f"⚠️ Ошибка удаления чата из chat_history.db: {e}", flush=True)
+        return existed
+
+
+_init_chat_db()
+_cleanup_expired_chats(_CHAT_TTL_DAYS)
 
 
 def evaluate_complexity(prompt: str) -> Tuple[bool, float]:
@@ -463,7 +684,7 @@ def build_node1_payload(
     sys_prefix: str = None,
     history: Optional[List[Dict[str, str]]] = None,
     ctx_tokens: int = 4096,
-    reserve_tokens: int = 256,
+    reserve_tokens: int = 512,
 ) -> Dict[str, Any]:
     """
     Формирует ChatML-запрос для llama-server на Node-1 (:8080) со скользящим окном истории
@@ -4048,6 +4269,15 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
                     "paper": "ARMv8 assembly micro-kernel for quantized matrix multiplication with taskset core pinning and dynamic lookup cache on mobile Linux."
                 }
             ])
+        elif clean_path == "/api/chats":
+            self.send_json({"chats": _list_chats(), "ttl_days": _CHAT_TTL_DAYS})
+        elif clean_path == "/api/chats/messages":
+            query_params = urllib.parse.parse_qs(parsed_url.query)
+            sid = (query_params.get("session_id", [""])[0] or "").strip()
+            if not sid:
+                self.send_json({"error": "session_id_required", "session_id": "", "messages": []}, status=400)
+            else:
+                self.send_json({"session_id": sid, "messages": _get_chat_messages(sid)})
         elif self.path == "/props" or self.path == "/slots":
             # Проксирование служебных эндпоинтов llama-server с Node-1
             target_brain = get_target_brain_url()
@@ -4160,6 +4390,14 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
         if self.path == "/api/chat/reset":
             _clear_session_history(payload.get("session_id"))
             self.send_json({"ok": True, "cleared": True})
+            return
+        if self.path == "/api/chats/delete":
+            sid = str(payload.get("session_id") or "").strip()
+            if not sid:
+                self.send_json({"ok": False, "error": "session_id_required"}, status=400)
+                return
+            deleted = _delete_chat(sid)
+            self.send_json({"ok": True, "deleted": deleted, "session_id": sid})
             return
         if self.path == "/api/query":
             if payload.get("stream"):
@@ -5041,7 +5279,7 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
         think = bool(force_thinking) if force_thinking is not None else auto_think
         # Для веб-запросов не тянем старую историю диалога, чтобы prefill в 9B был минимальным
         sess_hist = [] if has_fast_web else (history if history is not None else _get_session_history(session_id))
-        n_pred = max(48, min(int(max_tokens or 256), 512))
+        n_pred = max(48, min(int(max_tokens or 512), 1024))
         req_payload = build_node1_payload(
             user_body,
             enable_thinking=think,
@@ -5067,7 +5305,7 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
         import queue
         raw_prompt = (data.get("prompt") or "").strip()
         prompt = _strip_thinking_prefix(raw_prompt)
-        max_tok = int(data.get("n_predict") or data.get("max_tokens") or 256)
+        max_tok = int(data.get("n_predict") or data.get("max_tokens") or 512)
         session_id = str(data.get("session_id") or "default")
         if data.get("reset"):
             _clear_session_history(session_id)
@@ -5265,7 +5503,7 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
 
     def handle_query(self, data: Dict[str, Any]):
         prompt = data.get("prompt", "").strip()
-        max_tok = int(data.get("n_predict") or data.get("max_tokens") or 256)
+        max_tok = int(data.get("n_predict") or data.get("max_tokens") or 512)
         session_id = str(data.get("session_id") or "default")
         if data.get("reset"):
             _clear_session_history(session_id)
@@ -5281,7 +5519,7 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
     def _run_query_pipeline(
         self,
         prompt: str,
-        max_tokens: int = 256,
+        max_tokens: int = 512,
         history: Optional[List[Dict[str, str]]] = None,
         session_id: str = "default",
     ) -> Tuple[Dict[str, Any], int]:
@@ -5357,12 +5595,12 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
                         followup_prompt = (
                             f"{req_payload['prompt']}{content}<|im_end|>\n"
                             f"<|im_start|>user\n<tool_response>{tool_ctx}</tool_response>\n"
-                            f"Сформулируй краткий итоговый ответ пользователю строго по этим полям без додумывания.<|im_end|>\n"
+                            f"Сформулируй подробный и структурный итоговый ответ пользователю строго по этим полям без додумывания.<|im_end|>\n"
                             f"<|im_start|>assistant\n<think>\n</think>\n"
                         )
                         followup_payload = {
                             "prompt": followup_prompt,
-                            "n_predict": 160,
+                            "n_predict": 512,
                             "temperature": 0.1,
                             "top_k": 20,
                             "top_p": 0.8,
@@ -5552,6 +5790,10 @@ class _QuietThreadingHTTPServer(ThreadingHTTPServer):
 
 def run_server(port=8000):
     import threading
+    _init_chat_db()
+    cleaned_chats = _cleanup_expired_chats(_CHAT_TTL_DAYS)
+    if cleaned_chats:
+        print(f"🧹 Авто-очистка chat_history.db: удалено устаревших чатов (> {_CHAT_TTL_DAYS} дн.): {cleaned_chats}")
     _QuietThreadingHTTPServer.allow_reuse_address = True
     ports = [port]
     for env_p in ["SECONDARY_PORT", "TERTIARY_PORT"]:

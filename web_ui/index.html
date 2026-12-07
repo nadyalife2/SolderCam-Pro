@@ -492,7 +492,86 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+  }
+
+  .chat-actions-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .chat-action-btn {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 11px;
+    border-radius: 10px;
+  }
+
+  .chat-session-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--ios-border);
+    border-radius: var(--radius-md);
+    background: #fafafc;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .chat-session-item:hover {
+    background: #f2f4f8;
+  }
+  .chat-session-item.active {
+    background: #f0f7ff;
+    border-color: var(--apple-blue);
+  }
+  .chat-session-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .chat-session-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chat-session-meta {
+    font-size: 10.5px;
+    color: var(--text-secondary);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .chat-delete-btn {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0 8px;
+    border: 1px solid rgba(255, 59, 48, 0.25);
+    background: rgba(255, 59, 48, 0.08);
+    color: var(--apple-red);
+    border-radius: 9px;
+    font-size: 13px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .chat-delete-btn:active {
+    transform: scale(0.94);
+    background: rgba(255, 59, 48, 0.18);
   }
 
   .ios-segmented {
@@ -1226,9 +1305,11 @@
             <button onclick="setMode('fast')" id="seg-fast" class="seg-btn active" title="Быстрый инференс с инъекцией пустого thinking-блока (~6с)">⚡ Fast-Path (~6с)</button>
             <button onclick="setMode('cot')" id="seg-cot" class="seg-btn" title="Глубокие пошаговые рассуждения сети (~120с)">🧠 Deep CoT (~120с)</button>
           </div>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span class="mode-hint-text" id="timing-status">Готов к диалогу</span>
-            <button onclick="clearChatMessages()" class="header-btn" style="padding:2px 7px; font-size:10px;" title="Очистить экран диалога">🗑️ Очистить</button>
+          <span class="mode-hint-text" id="timing-status">Готов к диалогу</span>
+          <div class="chat-actions-row">
+            <button onclick="openChatsModal()" class="header-btn chat-action-btn" title="Открыть список сохранённых чатов">💬 Чаты</button>
+            <button onclick="createNewChat()" class="header-btn chat-action-btn" title="Начать новый диалог">+ Новый</button>
+            <button onclick="clearChatMessages()" class="header-btn chat-action-btn" title="Удалить и очистить текущий чат">🗑️ Очистить</button>
           </div>
         </div>
 
@@ -1871,6 +1952,23 @@
     </div>
   </div>
 
+  <!-- Saved Chats Modal -->
+  <div class="modal-overlay" id="modal-chats" onclick="closeChatsModalOnBackdrop(event)">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span>💬 Сохранённые чаты</span>
+        <button class="modal-close-btn" onclick="closeChatsModal()" aria-label="Закрыть">✕</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <span id="chats-ttl-badge" style="font-size:11px; color:var(--text-secondary);">⏳ Автоудаление &gt; 60 дн.</span>
+        <button onclick="createNewChat(); closeChatsModal();" class="ios-btn ios-btn-primary" style="min-height:36px; padding:6px 12px; font-size:12px;">+ Новый чат</button>
+      </div>
+      <div id="chats-modal-list" style="display:flex; flex-direction:column; gap:8px; max-height:55vh; overflow-y:auto;">
+        <div style="font-size:12px; color:var(--text-dim); text-align:center; padding:12px;">Загрузка списка чатов...</div>
+      </div>
+    </div>
+  </div>
+
 <script>
   let currentMode = 'fast'; // 'fast' or 'cot'
   let currentPerspective = 'all'; // 'all', 'node1', 'node2', 'node3'
@@ -1983,6 +2081,217 @@
     }
   })();
 
+  const ACTIVE_SESSION_STORAGE_KEY = 'duo_active_session_id';
+  let activeSessionId = localStorage.getItem(ACTIVE_SESSION_STORAGE_KEY) || '';
+  if (activeSessionId) {
+    window._triadSessionId = activeSessionId;
+  }
+  let chatTtlDays = 60;
+  let cachedChatsList = [];
+
+  function generateSessionId() {
+    return 'ui_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function setActiveSessionId(sid) {
+    activeSessionId = sid || generateSessionId();
+    window._triadSessionId = activeSessionId;
+    try {
+      localStorage.setItem(ACTIVE_SESSION_STORAGE_KEY, activeSessionId);
+    } catch (_) {}
+    return activeSessionId;
+  }
+
+  function ensureActiveSessionId() {
+    if (!activeSessionId) {
+      return setActiveSessionId(generateSessionId());
+    }
+    window._triadSessionId = activeSessionId;
+    return activeSessionId;
+  }
+
+  function formatChatTimestamp(ts) {
+    if (!ts) return 'без даты';
+    const num = Number(ts);
+    const d = Number.isFinite(num) ? new Date(num > 1e12 ? num : num * 1000) : new Date(ts);
+    if (isNaN(d.getTime())) return 'без даты';
+    return d.toLocaleString('ru-RU', {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  async function fetchChatsList() {
+    const res = await fetch('/api/chats');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    cachedChatsList = Array.isArray(data.chats) ? data.chats : [];
+    if (data.ttl_days) chatTtlDays = data.ttl_days;
+    const ttlBadge = document.getElementById('chats-ttl-badge');
+    if (ttlBadge) ttlBadge.textContent = `⏳ Автоудаление > ${chatTtlDays} дн.`;
+    return cachedChatsList;
+  }
+
+  async function loadChatMessages(sessionId) {
+    if (!sessionId) return;
+    const res = await fetch(`/api/chats/messages?session_id=${encodeURIComponent(sessionId)}`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const msgs = Array.isArray(data.messages) ? data.messages : [];
+    messagesContainer.innerHTML = '';
+    const hero = document.getElementById('empty-hero');
+    if (msgs.length === 0) {
+      if (hero) hero.style.display = 'block';
+      timingStatus.innerText = 'Готов к диалогу';
+      return;
+    }
+    if (hero) hero.style.display = 'none';
+    for (const msg of msgs) {
+      const role = msg.role === 'user' ? 'user' : 'assistant';
+      const content = String(msg.content || '');
+      if (role === 'user') {
+        appendMessage('user', escapeHtml(content).replace(/\n/g, '<br>'));
+      } else {
+        const row = appendMessage('assistant', '');
+        renderAssistantResponse(row, content);
+      }
+    }
+    timingStatus.innerText = `Сообщений: ${msgs.length}`;
+    chatViewport.scrollTop = chatViewport.scrollHeight;
+  }
+
+  function renderChatsModalList() {
+    const listEl = document.getElementById('chats-modal-list');
+    if (!listEl) return;
+    if (!cachedChatsList || cachedChatsList.length === 0) {
+      listEl.innerHTML = '<div style="font-size:12px; color:var(--text-dim); text-align:center; padding:16px;">Сохранённых чатов пока нет.</div>';
+      return;
+    }
+    listEl.innerHTML = cachedChatsList.map(chat => {
+      const sid = String(chat.session_id || '');
+      const isCurrent = sid === activeSessionId;
+      const title = escapeHtml(String(chat.title || '').trim() || 'Новый диалог');
+      const count = Number(chat.msg_count || 0);
+      const dateStr = formatChatTimestamp(chat.updated_at);
+      return `
+        <div class="chat-session-item ${isCurrent ? 'active' : ''}" onclick="switchToChat('${escapeHtml(sid).replace(/'/g, "\\'")}')">
+          <div class="chat-session-info">
+            <div class="chat-session-title">${isCurrent ? '🟢 ' : ''}${title}</div>
+            <div class="chat-session-meta">
+              <span>🕒 ${dateStr}</span>
+              <span>💬 ${count} сообщ.</span>
+            </div>
+          </div>
+          <button class="chat-delete-btn" onclick="deleteChatSession('${escapeHtml(sid).replace(/'/g, "\\'")}', event)" title="Удалить чат" aria-label="Удалить чат">🗑️</button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function openChatsModal() {
+    const modal = document.getElementById('modal-chats');
+    const listEl = document.getElementById('chats-modal-list');
+    if (modal) modal.classList.add('active');
+    if (listEl) {
+      listEl.innerHTML = '<div style="font-size:12px; color:var(--text-dim); text-align:center; padding:12px;">Загрузка списка чатов...</div>';
+    }
+    try {
+      await fetchChatsList();
+      renderChatsModalList();
+    } catch (e) {
+      if (listEl) {
+        listEl.innerHTML = `<div style="font-size:12px; color:var(--apple-red); text-align:center; padding:12px;">Не удалось загрузить чаты: ${escapeHtml(e.message)}</div>`;
+      }
+    }
+  }
+
+  function closeChatsModal() {
+    const modal = document.getElementById('modal-chats');
+    if (modal) modal.classList.remove('active');
+  }
+
+  function closeChatsModalOnBackdrop(e) {
+    if (e.target && e.target.id === 'modal-chats') closeChatsModal();
+  }
+
+  async function switchToChat(sessionId) {
+    if (!sessionId) return;
+    if (window._activeCtrl) {
+      window._activeCtrl.abort();
+      window._activeCtrl = null;
+    }
+    setActiveSessionId(sessionId);
+    closeChatsModal();
+    try {
+      await loadChatMessages(sessionId);
+    } catch (e) {
+      timingStatus.innerText = 'Ошибка загрузки чата';
+    }
+  }
+
+  function createNewChat() {
+    if (window._activeCtrl) {
+      window._activeCtrl.abort();
+      window._activeCtrl = null;
+    }
+    setActiveSessionId(generateSessionId());
+    messagesContainer.innerHTML = '';
+    const hero = document.getElementById('empty-hero');
+    if (hero) hero.style.display = 'block';
+    timingStatus.innerText = 'Новый чат';
+    if (chatInput) chatInput.focus();
+  }
+
+  async function deleteChatSession(sessionId, event) {
+    if (event) event.stopPropagation();
+    if (!sessionId) return;
+    if (!confirm('Удалить этот чат безвозвратно?')) return;
+    try {
+      const res = await fetch('/api/chats/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: sessionId })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      cachedChatsList = cachedChatsList.filter(c => c.session_id !== sessionId);
+      if (sessionId === activeSessionId) {
+        if (cachedChatsList.length > 0) {
+          const nextId = cachedChatsList[0].session_id;
+          setActiveSessionId(nextId);
+          await loadChatMessages(nextId);
+        } else {
+          createNewChat();
+        }
+      }
+      renderChatsModalList();
+    } catch (e) {
+      alert('Ошибка удаления чата: ' + e.message);
+    }
+  }
+
+  async function initPersistentChats() {
+    try {
+      const chats = await fetchChatsList();
+      const savedId = localStorage.getItem(ACTIVE_SESSION_STORAGE_KEY) || '';
+      const hasSavedInList = savedId && chats.some(c => c.session_id === savedId);
+      if (hasSavedInList) {
+        setActiveSessionId(savedId);
+        await loadChatMessages(savedId);
+      } else if (!savedId && chats.length > 0) {
+        setActiveSessionId(chats[0].session_id);
+        await loadChatMessages(chats[0].session_id);
+      } else if (savedId) {
+        setActiveSessionId(savedId);
+      } else {
+        setActiveSessionId(generateSessionId());
+      }
+    } catch (_) {
+      ensureActiveSessionId();
+    }
+  }
+
   // Help Modal Functions
   function openHelpModal() {
     document.getElementById('modal-help').classList.add('active');
@@ -2051,9 +2360,7 @@
     // Prepare Assistant Bubble
     const assistantRow = appendMessage('assistant', '<div class="pulse-dot" style="display:inline-block; margin-right:6px;"></div> Стриминг... <button onclick="window._stopStream && window._stopStream()" style="margin-left:8px;padding:2px 8px;cursor:pointer;">⏹</button>');
 
-    if (!window._triadSessionId) {
-      window._triadSessionId = 'ui_' + Math.random().toString(36).slice(2, 10);
-    }
+    const sid = ensureActiveSessionId();
     let fullContent = '';
     try {
       const promptText = text;
@@ -2077,7 +2384,7 @@
         body: JSON.stringify({
           prompt: promptText,
           enable_thinking: (currentMode === 'cot'),
-          session_id: window._triadSessionId,
+          session_id: sid,
           n_predict: 512,
           stream: true
         }),
@@ -2396,19 +2703,29 @@
       });
   }
 
-  // Clear Chat History
-  function clearChatMessages() {
-    if (!confirm('Очистить историю диалога на экране?')) return;
+  // Clear & Delete Current Chat History
+  async function clearChatMessages() {
+    if (!confirm('Очистить и удалить текущий чат?')) return;
+    if (window._activeCtrl) {
+      window._activeCtrl.abort();
+      window._activeCtrl = null;
+    }
+    const sid = activeSessionId || window._triadSessionId;
+    if (sid) {
+      try {
+        await fetch('/api/chats/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ session_id: sid })
+        });
+      } catch (_) {}
+      cachedChatsList = cachedChatsList.filter(c => c.session_id !== sid);
+    }
+    setActiveSessionId(generateSessionId());
     document.getElementById('messages-container').innerHTML = '';
     const hero = document.getElementById('empty-hero');
     if (hero) hero.style.display = 'block';
-    if (window._triadSessionId) {
-      fetch('/api/chat/reset', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: window._triadSessionId })
-      }).catch(() => {});
-    }
+    timingStatus.innerText = 'Готов к диалогу';
   }
 
   // Refresh Cluster Telemetry
@@ -2930,6 +3247,7 @@ Termux будет деактивирован, память LPDDR освобож�
   // Initial load
   loadCartridgeVault();
   refreshAdbAndCartridges();
+  initPersistentChats();
   setInterval(checkAdbDeviceStatus, 10000);
   setPerspective('all'); switchTab('telemetry');
 
