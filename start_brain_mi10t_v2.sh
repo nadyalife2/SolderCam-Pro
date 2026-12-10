@@ -3,8 +3,7 @@ export HOME="/data/data/com.termux/files/home"
 export PREFIX="/data/data/com.termux/files/usr"
 export PATH="$PREFIX/bin:$PATH"
 export LD_LIBRARY_PATH="/data/data/com.termux/files/home/llama.cpp/build/bin:$PREFIX/lib"
-export OMP_NUM_THREADS=4
-export GGML_OPENMP=1
+export GGML_OPENMP=0
 
 echo omni_brain > /sys/power/wake_lock 2>/dev/null
 iw dev wlan0 set power_save off 2>/dev/null
@@ -33,8 +32,15 @@ sleep 1
 # -b 256 -ub 64: калибровка под L2/L3 кэш ядер Kryo 585 (Gold/Prime)
 # -lcd "$HOME/lookup.cache": Dynamic Prompt Lookup Decoding
 # --cache-reuse 256: мгновенный prefill системного промпта (<50 мс вместо 34 с)
+MTP_FLAGS=""
+if [ "${ENABLE_MTP:-0}" = "1" ] || [[ "$MODEL_FILE" == *MTP* ]] || [[ "$MODEL_FILE" == *mtp* ]]; then
+  MTP_FLAGS="--spec-type draft-mtp"
+fi
+
 nohup taskset -c 4,5,6,7 "$LLAMA" \
   -m "$MODEL_FILE" \
+  $MTP_FLAGS \
+  --jinja \
   --host 0.0.0.0 --port 8080 \
   --path "$HOME/web_ui" \
   -np 1 \

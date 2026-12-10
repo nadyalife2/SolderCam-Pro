@@ -27,14 +27,20 @@ if [ "$USE_OPENCL" = "opencl" ]; then
       -DGGML_OPENMP=OFF \
       -DGGML_RPC=OFF
 else
-    echo "Configuring with CMake and Ninja (Pure CPU Mode)..."
+    echo "Configuring with CMake and Ninja (Pure CPU Mode + Arm KleidiAI)..."
     cmake -B build -G Ninja \
       -DCMAKE_BUILD_TYPE=Release \
+      -DGGML_CPU_KLEIDIAI=ON \
+      -DGGML_NATIVE=ON \
       -DGGML_OPENMP=OFF \
-      -DGGML_RPC=OFF
+      -DGGML_RPC=OFF \
+      -DLLAMA_BUILD_UI=OFF \
+      -DLLAMA_USE_PREBUILT_UI=OFF \
+      -DLLAMA_BUILD_TESTS=OFF
 fi
 
 echo "Building binaries..."
-cmake --build build -j4
+rm -rf build/tools/ui/dist
+cmake --build build --target llama-server llama-bench -j4
 echo "Build finished successfully!"
 ls -lh build/bin/llama-server build/bin/llama-bench
