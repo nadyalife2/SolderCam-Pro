@@ -45,7 +45,7 @@ nohup taskset -c 4,5,6,7 "$LLAMA" \
   --path "$HOME/web_ui" \
   -np 1 \
   -t 4 -tb 4 \
-  -c 8192 \
+  -c 4096 \
   -fa on \
   -b 512 -ub 256 \
   -ctk q8_0 -ctv q8_0 \

@@ -16,31 +16,30 @@ import kotlin.concurrent.thread
 
 /**
  * ClusterNodeManager:
- * Управление питанием узлов кластера Triad-Omni, ребут Termux и глубокая деактивация
- * (возврат смартфонов в абсолютно чистое, штатное состояние).
+ * Управление питанием узлов кластера Duo-Omni v5.2, ребут Termux, разгон Helio X20
+ * и глубокая деактивация (возврат смартфонов в абсолютно чистое, штатное состояние).
  */
 object ClusterNodeManager {
 
-    private const val DEFAULT_MASTER_HUB_IP = "192.168.31.161"
+    private const val DEFAULT_MASTER_HUB_IP = "192.168.31.48"
     private const val DEFAULT_PORT = 8000
 
     /**
-     * Показывает диалог выбора узла и режима очистки/ребута для пользователя.
+     * Показывает диалог выбора узла и режима очистки/ребута для пользователя (Duo-Omni v5.2).
      */
     fun showCleanTermuxDialog(activity: AppCompatActivity) {
         val nodes = arrayOf(
             "📱 Этот смартфон (Локальное управление)",
             "🧠 NODE-1: Xiaomi Mi 10T 5G (Qwen 9B, 8GB RAM, :8080)",
-            "⚡ NODE-2: OnePlus Nord N10 5G (LFM/BGE, 6GB RAM, :8081)",
-            "🛰️ NODE-3: Redmi Note 4 (Master Hub, :8000)",
-            "💥 ВСЕ УЗЛЫ КЛАСТЕРА (Управление всеми 3 устройствами)"
+            "🛰️ NODE-2: Redmi Note 4 (Master Hub & FTS5 RAG, :8000)",
+            "💥 ОБА УЗЛА DUO-OMNI (Управление 2 смартфонами кластера)"
         )
-        val nodeKeys = arrayOf("local", "node1", "node2", "node3", "all")
+        val nodeKeys = arrayOf("local", "node1", "node2", "all")
         var selectedIndex = 0
 
         AlertDialog.Builder(activity)
-            .setTitle("🧹 Управление узлами & Termux")
-            .setMessage("⚠️ РАСПРЕДЕЛЕНИЕ РОЛЕЙ КЛАСТЕРА:\n• Qwen3.5-9B Fast-Tool — работает на Xiaomi Mi 10T 5G\n• LFM2.5 / BGE-M3 — работают на OnePlus Nord N10\n• Redmi Note 4 — диспетчер, RAG и шлюз телеметрии.")
+            .setTitle("🧹 Управление узлами Duo-Omni & Termux")
+            .setMessage("⚡ АРХИТЕКТУРА DUO-OMNI v5.2 (2 СМАРТФОНА):\n• Xiaomi Mi 10T 5G (NODE-1): Qwen3.5-9B Fast-Tool & Adaptive CoT\n• Redmi Note 4 (NODE-2): Master Hub, SQLite FTS5 RAG и аппаратный пульт\n• OnePlus Nord N10: выведен из кластера.")
             .setSingleChoiceItems(nodes, selectedIndex) { _, which ->
                 selectedIndex = which
             }
@@ -384,7 +383,6 @@ object ClusterNodeManager {
         val targets = listOf(
             "http://192.168.31.48:8000",
             "http://192.168.31.161:8000",
-            "http://192.168.31.57:8080",
             "http://127.0.0.1:8000"
         )
 

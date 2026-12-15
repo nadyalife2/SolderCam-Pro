@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "C:\\Users\\MSI\\.nodejs\\node.exe",
+      "args": [
+        "C:\\Users\\MSI\\.nodejs\\node_modules\\@playwright\\mcp\\cli.js"
+      ]
+    }
+  }
+}

@@ -121,6 +121,23 @@ class MainActivity : AppCompatActivity(), InputManager.InputDeviceListener {
         // Программный переключатель разгона процессора (Helio X20 / Qualcomm)
         setupCpuBoostButton()
 
+        // Кнопка мгновенной деактивации и выгрузки Termux / сервисов кластера
+        binding.btnStopCluster.setOnClickListener {
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("🛑 Деактивация Termux & Кластера")
+                .setMessage("Выгрузить все фоновые процессы Termux, остановить роутер, вернуть энергосбережение и освободить память?")
+                .setPositiveButton("Остановить") { _, _ ->
+                    Toast.makeText(this, "⏳ Выгружаю службы Termux...", Toast.LENGTH_SHORT).show()
+                    ClusterNodeManager.cleanLocalDevice(this, "clean_stop") { success, msg ->
+                        runOnUiThread {
+                            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+                .setNegativeButton("Отмена", null)
+                .show()
+        }
+
         // Запись видео 30 Mbps
         binding.fabRecord.setOnClickListener {
             toggleRecording()
@@ -134,6 +151,7 @@ class MainActivity : AppCompatActivity(), InputManager.InputDeviceListener {
             binding.fabRecord.tooltipText = "Старт/Стоп записи видео (или бок. кнопка Назад)"
             binding.btnBatteryDiag.tooltipText = "Тест АКБ · Удерживайте для сервисного меню Termux"
             binding.btnCpuBoost.tooltipText = "Вкл/Выкл разгон процессора и снятие троттлинга"
+            binding.btnStopCluster.tooltipText = "Быстро выгрузить Termux и службы кластера"
         }
     }
 

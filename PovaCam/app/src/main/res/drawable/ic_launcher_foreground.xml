@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Внешнее кольцо корпуса объектива -->
+    <path
+        android:fillColor="#161B22"
+        android:strokeColor="#30363D"
+        android:strokeWidth="2"
+        android:pathData="M54,20 A34,34 0 1,1 53.99,20 Z" />
+
+    <!-- Рифленое кольцо фокусировки (кибердек-разметка) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#8B949E"
+        android:strokeWidth="1.2"
+        android:pathData="M54,25 A29,29 0 1,1 53.99,25 Z" />
+
+    <!-- Внутренний тубус объектива -->
+    <path
+        android:fillColor="#090C10"
+        android:strokeColor="#21262D"
+        android:strokeWidth="1.5"
+        android:pathData="M54,30 A24,24 0 1,1 53.99,30 Z" />
+
+    <!-- Лепестки диафрагмы (6-гранная геометрия) -->
+    <path
+        android:fillColor="#1F242D"
+        android:strokeColor="#58A6FF"
+        android:strokeWidth="0.9"
+        android:pathData="M54,34 L71,44 L71,64 L54,74 L37,64 L37,44 Z" />
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#30363D"
+        android:strokeWidth="1"
+        android:pathData="M54,34 L63,49 M71,44 L63,59 M71,64 L54,64 M54,74 L45,59 M37,64 L45,49 M37,44 L54,44" />
+
+    <!-- Центральная линза -->
+    <path
+        android:fillColor="#0D1117"
+        android:strokeColor="#58A6FF"
+        android:strokeWidth="1.2"
+        android:pathData="M54,44 A10,10 0 1,1 53.99,44 Z" />
+
+    <!-- Блик на линзе -->
+    <path
+        android:fillColor="#58A6FF"
+        android:fillAlpha="0.35"
+        android:pathData="M49,48 A3,3 0 1,1 48.99,48 Z" />
+
+    <!-- Красная точка затвора в стиле Leica -->
+    <path
+        android:fillColor="#FF3B30"
+        android:pathData="M78,26 A4.5,4.5 0 1,1 77.99,26 Z" />
+</vector>

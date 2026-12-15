@@ -44,6 +44,9 @@ NODE2_ROUTER = os.environ.get("NODE2_ROUTER", "http://192.168.31.57:8080")
 NODE3_ROUTER = os.environ.get("NODE3_ROUTER", "http://192.168.31.48:8000")
 CLUSTER_MODE = os.environ.get("CLUSTER_MODE", "duo").strip().lower()
 
+# External OpenAI-compatible endpoint (fallback provider)
+EXTERNAL_OPENAI_URL = os.environ.get("EXTERNAL_OPENAI_URL", "http://192.168.31.123:20128/v1")
+
 def detect_local_node_id() -> str:
     """Определяет, на каком именно физическом устройстве запущен данный экземпляр роутера."""
     env_n = (os.environ.get("NODE_ID") or os.environ.get("TRIAD_NODE_ID") or "").strip().lower()
@@ -148,6 +151,8 @@ _RAG_DOMAIN_TERMS = (
     "triad", "триад", "apollo", "billie", "mido", "nord", "redmi", "soldercam",
     "graphify", "termux", "bionic", "proot", "lpddr5", "android", "adb", "fastboot",
     "zram", "картридж", "троттл", "деблоат", "утилит", "прошив", "разметк",
+    "пос-61", "пос-60", "sac305", "припой", "флюс", "канифоль", "гост", "ipc",
+    "галтель", "смачиван", "пайк", "паяльн", "олово", "свинец", "bga", "smd", "термопрофил",
 )
 
 def search_local_rag(query: str, limit: int = 1, max_rank: float = -6.0) -> Tuple[str, float]:
@@ -499,6 +504,14 @@ def _log_trajectory(user_msg: str, assistant_msg: str) -> None:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     except Exception:
         pass
+
+
+def _is_stateless_session(session_id: str, explicit_stateless: Any = None) -> bool:
+    """Возвращает True для одноразовых/API-запросов, которые не должны читать или раздувать SQLite-историю."""
+    if bool(explicit_stateless):
+        return True
+    sid = (session_id or "").strip().lower()
+    return sid.startswith("stateless_") or sid.startswith("api_")
 
 
 def _append_session_turn(session_id: str, user_msg: str, assistant_msg: str) -> None:
@@ -2027,19 +2040,32 @@ def handle_deploy_cartridge_to_mi10t(payload: Dict[str, Any]) -> Dict[str, Any]:
             shutil.copyfile(card_file, models_dir / "card.json")
         active_cfg = json.dumps({"active": True, "build_tag": build_tag, "slug": slug, "scale": 1.0, "updated_at": time.time()})
         (config_dir / "active_cartridge.json").write_text(active_cfg, encoding="utf-8")
-        
-        # Reload scale in running llama-server
-        try:
-            req_data = json.dumps([{"id": 0, "scale": 1.0}]).encode("utf-8")
-            req = urllib.request.Request("http://127.0.0.1:8080/lora-adapters", data=req_data, headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=3) as resp:
-                pass
-        except Exception:
-            pass
-            
+
+        # Перезапускаем llama-server, чтобы новый adapter.gguf реально подхватился в RAM
+        brain_restarted = False
+        restart_err = ""
+        for script_cand in (
+            Path(f"{termux_home}/start_brain_mi10t.sh"),
+            Path("/data/local/tmp/start_brain_mi10t.sh"),
+        ):
+            if script_cand.exists():
+                try:
+                    bash_bin = "/data/data/com.termux/files/usr/bin/bash"
+                    runner = bash_bin if Path(bash_bin).exists() else "sh"
+                    subprocess.run([runner, str(script_cand)], check=True, timeout=15)
+                    brain_restarted = True
+                    break
+                except Exception as e:
+                    restart_err = str(e)
+
         return {
             "ok": True,
-            "message": f"🎉 Картридж [{slug}] ({build_tag}) успешно активирован на Xiaomi Mi 10T 5G!",
+            "brain_restarted": brain_restarted,
+            "message": (
+                f"🎉 Картридж [{slug}] ({build_tag}) активирован, llama-server перезапущен!"
+                if brain_restarted
+                else f"⚠️ Картридж [{slug}] ({build_tag}) записан на диск, но автоперезапуск llama-server не удался: {restart_err or 'скрипт не найден'}"
+            ),
             "slug": slug,
             "build_tag": build_tag,
             "card": card_data,
@@ -2063,15 +2089,35 @@ def handle_deploy_cartridge_to_mi10t(payload: Dict[str, Any]) -> Dict[str, Any]:
             
         active_cfg = json.dumps({"active": True, "build_tag": build_tag, "slug": slug, "scale": 1.0, "updated_at": time.time()})
         subprocess.run([adb, "-s", dev_serial, "shell", f"echo '{active_cfg}' > {config_dir}/active_cartridge.json"], check=True, timeout=5)
-        
+
+        # Автоматически перезапускаем llama-server на Mi 10T, чтобы новый adapter.gguf загрузился в память
+        brain_restarted = False
+        restart_err = ""
+        try:
+            local_start = BASE_DIR / "scripts" / "start_brain_mi10t.sh"
+            if local_start.exists():
+                subprocess.run([adb, "-s", dev_serial, "push", str(local_start), "/data/local/tmp/start_brain_mi10t.sh"], check=True, timeout=10)
+                subprocess.run([adb, "-s", dev_serial, "shell", "sed -i 's/\\r$//' /data/local/tmp/start_brain_mi10t.sh && chmod 755 /data/local/tmp/start_brain_mi10t.sh"], check=True, timeout=5)
+                subprocess.run([adb, "-s", dev_serial, "shell", "su -c '/data/local/tmp/run_termux /data/local/tmp/start_brain_mi10t.sh'"], check=True, timeout=20)
+            else:
+                subprocess.run([adb, "-s", dev_serial, "shell", f"su -c '/data/local/tmp/run_termux {termux_home}/start_brain_mi10t.sh'"], check=True, timeout=20)
+            brain_restarted = True
+        except Exception as e:
+            restart_err = str(e)
+
         scr_path = BASE_DIR / "screenshots" / "mi10t_cartridge_deployed.png"
         scr_path.parent.mkdir(parents=True, exist_ok=True)
         with open(scr_path, "wb") as f:
             subprocess.run([adb, "-s", dev_serial, "exec-out", "screencap", "-p"], stdout=f, timeout=5)
-            
+
         return {
             "ok": True,
-            "message": f"🎉 Картридж {slug} ({build_tag}) успешно залит и активирован на Xiaomi Mi 10T 5G!",
+            "brain_restarted": brain_restarted,
+            "message": (
+                f"🎉 Картридж {slug} ({build_tag}) залит и активирован, llama-server перезапущен!"
+                if brain_restarted
+                else f"⚠️ Картридж {slug} ({build_tag}) залит, но автоперезапуск llama-server не удался: {restart_err}"
+            ),
             "slug": slug,
             "build_tag": build_tag,
             "card": card_data,
@@ -3281,8 +3327,35 @@ def _micro_extract_web(results: List[Dict[str, str]], query: str, max_chars: int
 
 
 def _search_news_rss(query: str, max_results: int = 3) -> List[Dict[str, str]]:
-    """Быстрый парсер RSS-лент новостей (РИА, Хабр, Лента, РБК, iXBT, 4PDA) с фильтрацией по ключевым словам."""
+    """Быстрый парсер RSS-лент новостей (Т-Ж, Хабр, VC, РИА, Лента, РБК, iXBT, 4PDA) с приоритетом явного медиа."""
     q_low = (query or "").lower()
+    direct_media = [
+        (r"(тинькоф\w*|т-?ж|\bt-?j\b|journal\.tinkoff)", "Т-Ж", "https://t-j.ru/feed/"),
+        (r"(хабр|\bhabr\b)", "Хабр", "https://habr.com/ru/rss/articles/"),
+        (r"(vc\.ru|\bvc\b)", "VC.ru", "https://vc.ru/rss/all"),
+        (r"(рбк|\brbc\b)", "РБК", "https://rssexport.rbc.ru/rbcnews/news/30/full.rss"),
+        (r"(лент[а-яё]*|\blenta\b)", "Лента.ру", "https://lenta.ru/rss/news"),
+        (r"(риа\s*новост|риановост|\bриа\b|\bria\b)", "РИА Новости", "https://ria.ru/export/rss2/archive/index.xml"),
+        (r"(4pda)", "4PDA", "https://4pda.to/feed/"),
+        (r"(ixbt)", "iXBT", "https://www.ixbt.com/export/news.rss"),
+    ]
+    for pat, src_name, url in direct_media:
+        if re.search(pat, q_low):
+            try:
+                parsed = _parse_rss_feed_direct(url, src_name, limit=max(max_results, 6), timeout=3.5)
+                if parsed:
+                    return [
+                        {
+                            "title": f"[{src_name}] {p['title']}"[:120],
+                            "url": p.get("url", ""),
+                            "date": p.get("date", ""),
+                            "snippet": (p.get("snippet") or p.get("title") or "")[:420],
+                        }
+                        for p in parsed[:max_results]
+                    ]
+            except Exception:
+                pass
+
     feeds = [
         ("Хабр", "https://habr.com/ru/rss/articles/"),
         ("РИА Новости", "https://ria.ru/export/rss2/archive/index.xml"),
@@ -3334,14 +3407,14 @@ def _fetch_via_jina_reader(url: str, max_chars: int = 1500) -> str:
         return ""
 
 
-def web_fetch(url: str, max_chars: int = 1500, query: str = "") -> Dict[str, Any]:
+def web_fetch(url: str, max_chars: int = 1500, query: str = "", allow_jina: bool = True, fetch_timeout: float = 6.0) -> Dict[str, Any]:
     """Скачивает страницу (gzip + auto-charset + SSRF guard + r.jina.ai fallback), чистит HTML и отбирает абзацы."""
     if not url or not url.startswith(("http://", "https://")):
         return {"status": "error", "error": "URL должен начинаться с http:// или https://"}
     last_err = ""
     final_url = url
     try:
-        body, _, final_url = _http_fetch_text(url, timeout=6.0, max_bytes=262144)
+        body, _, final_url = _http_fetch_text(url, timeout=fetch_timeout, max_bytes=262144)
         if _is_captcha_page(body):
             last_err = "Страница защищена анти-бот капчей"
         else:
@@ -3378,9 +3451,10 @@ def web_fetch(url: str, max_chars: int = 1500, query: str = "") -> Dict[str, Any
     except Exception as e:
         last_err = str(e)
 
-    jina_txt = _fetch_via_jina_reader(url, max_chars=max_chars)
-    if jina_txt:
-        return {"status": "ok", "url": final_url, "source": "r.jina.ai", "chars": len(jina_txt), "text": jina_txt}
+    if allow_jina:
+        jina_txt = _fetch_via_jina_reader(url, max_chars=max_chars)
+        if jina_txt:
+            return {"status": "ok", "url": final_url, "source": "r.jina.ai", "chars": len(jina_txt), "text": jina_txt}
     return {"status": "error", "url": url, "error": last_err or "Не удалось прочитать страницу"}
 
 
@@ -3444,11 +3518,12 @@ def web_search(query: str, max_results: int = 3) -> Dict[str, Any]:
         except Exception:
             pass
 
-    from concurrent.futures import ThreadPoolExecutor
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    ws_t0 = time.monotonic()
     errors: List[str] = []
     stems = _query_stems(query)
     q_low = query.lower()
-    is_news_q = bool(re.search(r"\b(новост[а-яё]*|свеж[а-яё]*|сводк[а-яё]*|дайджест|что\s+нового|происходит|сегодня|сейчас|последн[а-яё]*|актуальн[а-яё]*)\b", q_low))
+    is_news_q = bool(re.search(r"\b(новост[а-яё]*|свеж[а-яё]*|сводк[а-яё]*|дайджест|что\s+нового|происходит|сегодня|сегрдн\w*|сегодя|сигодня|сейчас|последн[а-яё]*|актуальн[а-яё]*)\b", q_low))
     is_code_q = bool(re.search(r"(github|repo|библиотек|код|python|vulkan|ncnn|llama|android|apk|c\+\+|rust|sdk|api|linux|termux|snapdragon|[a-z0-9]+[-_/][a-z0-9]+)", q_low))
     matched_city_ru = ""
     if is_news_q:
@@ -3482,7 +3557,7 @@ def web_search(query: str, max_results: int = 3) -> Dict[str, Any]:
         out, _ = _github_search_with_latest(query, max_results=max_results)
         return ("github_api", out)
 
-    skip_wiki = is_news_q or bool(re.search(r"(новост|сегодня|сейчас|последн|верси|релиз|\blatest\b|\brelease\b|\bnews\b|с\s+сайта)", q_low))
+    skip_wiki = is_news_q or bool(re.search(r"(новост|сегодня|сегрдн|сегодя|сейчас|последн|верси|релиз|\blatest\b|\brelease\b|\bnews\b|с\s+сайта|тинькоф|хабр|рбк|лент)", q_low))
     tasks = [
         ("bing_html", lambda: ("bing_html", _search_bing_html(query, max_results=max_results))),
         ("ddg_lite", lambda: ("duckduckgo_lite", _search_ddg_lite(query, max_results=max_results))),
@@ -3505,17 +3580,24 @@ def web_search(query: str, max_results: int = 3) -> Dict[str, Any]:
         "wikipedia_ru": 3, "wikipedia_en": 3, "habr_rss": 3,
         "duckduckgo_api": 2, "github_api": 6,
     }
-    with ThreadPoolExecutor(max_workers=min(5, len(tasks))) as ex:
-        futs = [(name, ex.submit(fn)) for name, fn in tasks]
-        for name, fut in futs:
-            try:
-                src_tag, items = fut.result(timeout=7.5)
-                prio = source_priority.get(src_tag, 1)
-                for it in items:
-                    rel = _relevance_score(f"{it.get('title', '')} {it.get('snippet', '')}", stems)
-                    collected.append((rel * 10 + prio, src_tag, it))
-            except Exception as e:
-                errors.append(f"{name}={e}")
+    ex = ThreadPoolExecutor(max_workers=min(5, len(tasks)))
+    try:
+        fut_map = {ex.submit(fn): name for name, fn in tasks}
+        try:
+            for fut in as_completed(fut_map, timeout=5.5):
+                name = fut_map[fut]
+                try:
+                    src_tag, items = fut.result()
+                    prio = source_priority.get(src_tag, 1)
+                    for it in items:
+                        rel = _relevance_score(f"{it.get('title', '')} {it.get('snippet', '')}", stems)
+                        collected.append((rel * 10 + prio, src_tag, it))
+                except Exception as e:
+                    errors.append(f"{name}={e}")
+        except Exception as e:
+            errors.append(f"wait_timeout={e}")
+    finally:
+        ex.shutdown(wait=False)
 
     if collected:
         collected.sort(key=lambda x: x[0], reverse=True)
@@ -3533,12 +3615,12 @@ def web_search(query: str, max_results: int = 3) -> Dict[str, Any]:
             if len(final_items) >= max_results:
                 break
 
-        # Дочитываем первую не-wiki страницу, если сниппет короткий (< 180 симв.)
-        if final_items:
+        # Дочитываем первую не-wiki страницу, если сниппет короткий (< 180 симв.) и ещё есть бюджет времени
+        if final_items and (time.monotonic() - ws_t0) < 4.5:
             first = final_items[0]
             u0 = first.get("url", "")
             if u0.startswith("http") and "wikipedia.org" not in u0 and "wttr.in" not in u0 and len(first.get("snippet", "")) < 180:
-                enriched = web_fetch(u0, max_chars=750, query=query)
+                enriched = web_fetch(u0, max_chars=750, query=query, allow_jina=False, fetch_timeout=3.0)
                 if enriched.get("status") == "ok" and len(enriched.get("text", "")) > len(first.get("snippet", "")):
                     first["snippet"] = enriched["text"]
 
@@ -4601,7 +4683,16 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
         is_chat = (self.path == "/v1/chat/completions") or ("messages" in payload and not payload.get("raw"))
         user_prompt_text = ""
 
-        # 1. Parse user prompt text and handle chat template kwargs
+        # 1. Parse user prompt text, thinking flag, system prompt, and stateless mode
+        raw_think = payload.get("enable_thinking")
+        if not isinstance(raw_think, bool) and isinstance(payload.get("chat_template_kwargs"), dict):
+            raw_think = payload["chat_template_kwargs"].get("enable_thinking")
+        force_thinking = raw_think if isinstance(raw_think, bool) else None
+
+        custom_sys_parts = []
+        if payload.get("system_prompt"):
+            custom_sys_parts.append(str(payload.get("system_prompt")).strip())
+
         if is_chat:
             if "chat_template_kwargs" not in payload:
                 payload["chat_template_kwargs"] = {"enable_thinking": False}
@@ -4609,6 +4700,9 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
                 payload["chat_template_kwargs"]["enable_thinking"] = False
 
             if messages and isinstance(messages, list):
+                for m in messages:
+                    if isinstance(m, dict) and m.get("role") == "system" and m.get("content"):
+                        custom_sys_parts.append(str(m.get("content")).strip())
                 for m in reversed(messages):
                     if isinstance(m, dict) and m.get("role") == "user":
                         user_prompt_text = str(m.get("content", ""))
@@ -4624,6 +4718,7 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
             elif isinstance(prompt, str):
                 user_prompt_text = prompt
 
+        custom_sys_prompt = "\n".join(p for p in custom_sys_parts if p).strip() or None
         prompt_clean = _strip_thinking_prefix(user_prompt_text)
 
         # Единый маршрут через интеллектуальный пайплайн роутера (Tier 0 -> Tier 1 -> RAG/Web -> Zero-CoT),
@@ -4633,6 +4728,8 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
                 self.send_json({"error": "Empty prompt"}, status=400)
                 return
             max_tok = int(payload.get("n_predict") or payload.get("max_tokens") or 512)
+            req_sid = str(payload.get("session_id") or "openai_chat")
+            is_stateless = _is_stateless_session(req_sid, payload.get("stateless"))
             chat_hist = None
             if is_chat and isinstance(messages, list) and len(messages) > 1:
                 chat_hist = [
@@ -4644,7 +4741,10 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
                 prompt_clean,
                 max_tokens=max_tok,
                 history=chat_hist,
-                session_id=str(payload.get("session_id") or "openai_chat"),
+                session_id=req_sid,
+                force_thinking=force_thinking,
+                system_prompt=custom_sys_prompt,
+                stateless=is_stateless,
             )
             if status_code != 200:
                 self.send_json(res_data, status=status_code)
@@ -4852,25 +4952,83 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
                         self.wfile.write(res_body)
                         return
         except Exception as e:
-            err_msg = f"⚠️ Ошибка маршрутизации к NODE-1 (Mi 10T 5G, :8080): {e}. Проверь статус llama-server."
+            # Fallback to external OpenAI-compatible endpoint for both chat and completion
+            err_msg = f"⚠️ Ошибка маршрутизации к NODE-1 (Mi 10T 5G, :8080): {e}. Пробуем внешний провайдер..."
             if is_chat:
-                self.send_json({
-                    "id": f"chatcmpl-error-{int(time.time())}",
-                    "object": "chat.completion",
-                    "created": int(time.time()),
-                    "model": "Qwen3.5-9B-TriadOmni",
-                    "choices": [{
-                        "index": 0,
-                        "message": {
-                            "role": "assistant",
-                            "content": err_msg
-                        },
-                        "finish_reason": "stop"
-                    }],
-                    "error": str(e)
-                }, status=502)
+                try:
+                    req_data = json.dumps(payload).encode("utf-8")
+                    req = urllib.request.Request(f"{EXTERNAL_OPENAI_URL}/chat/completions", data=req_data, headers={"Content-Type": "application/json"})
+                    with urllib.request.urlopen(req, timeout=900) as resp:
+                        if payload.get("stream"):
+                            self.send_response(resp.status)
+                            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                            self.send_header("Cache-Control", "no-cache")
+                            self.send_header("Connection", "close")
+                            self.send_header("Access-Control-Allow-Origin", "*")
+                            self.end_headers()
+                            for chunk in resp:
+                                self.wfile.write(chunk)
+                                self.wfile.flush()
+                            self.close_connection = True
+                            return
+                        else:
+                            res_body = resp.read()
+                            self.send_response(resp.status)
+                            self.send_header("Content-Type", "application/json; charset=utf-8")
+                            self.send_header("Content-Length", str(len(res_body)))
+                            self.send_header("Access-Control-Allow-Origin", "*")
+                            self.end_headers()
+                            self.wfile.write(res_body)
+                            return
+                except Exception as e2:
+                    err_msg = f"⚠️ Ошибка маршрутизации к NODE-1 (Mi 10T 5G, :8080): {e}. Внешний провайдер тоже недоступен: {e2}. Проверь статус llama-server."
             else:
-                self.send_json({"error": err_msg}, status=502)
+                # For non-chat completions, try external provider's /completion endpoint
+                try:
+                    req_data = json.dumps(payload).encode("utf-8")
+                    req = urllib.request.Request(f"{EXTERNAL_OPENAI_URL}/completion", data=req_data, headers={"Content-Type": "application/json"})
+                    with urllib.request.urlopen(req, timeout=900) as resp:
+                        if payload.get("stream"):
+                            self.send_response(resp.status)
+                            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                            self.send_header("Cache-Control", "no-cache")
+                            self.send_header("Connection", "close")
+                            self.send_header("Access-Control-Allow-Origin", "*")
+                            self.end_headers()
+                            for chunk in resp:
+                                self.wfile.write(chunk)
+                                self.wfile.flush()
+                            self.close_connection = True
+                            return
+                        else:
+                            res_body = resp.read()
+                            self.send_response(resp.status)
+                            self.send_header("Content-Type", "application/json; charset=utf-8")
+                            self.send_header("Content-Length", str(len(res_body)))
+                            self.send_header("Access-Control-Allow-Origin", "*")
+                            self.end_headers()
+                            self.wfile.write(res_body)
+                            return
+                except Exception as e2:
+                    err_msg = f"⚠️ Ошибка маршрутизации к NODE-1 (Mi 10T 5G, :8080): {e}. Внешний провайдер тоже недоступен: {e2}. Проверь статус llama-server."
+                    if is_chat:
+                        self.send_json({
+                            "id": f"chatcmpl-error-{int(time.time())}",
+                            "object": "chat.completion",
+                            "created": int(time.time()),
+                            "model": "Qwen3.5-9B-TriadOmni",
+                            "choices": [{
+                                "index": 0,
+                                "message": {
+                                    "role": "assistant",
+                                    "content": err_msg
+                                },
+                                "finish_reason": "stop"
+                            }],
+                        "error": str(e)
+                    }, status=502)
+                    else:
+                        self.send_json({"error": err_msg}, status=502)
 
     def handle_sync_skill(self, payload: Dict[str, Any]):
         topic = (payload.get("topic") or "Skill").strip()
@@ -5011,10 +5169,30 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
             cleaned = re.sub(r"\b(по\s+интернету|из\s+интернета|в\s+интернете|в\s+сети|расскажи|кратко|в\s+двух\s+фразах|пожалуйста|что\s+такое|кто\s+такой|кто\s+такая)\b", " ", p_low)
             cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,.?!:")
             return True, cleaned or p
-        if re.search(r"\b(сегодня|сейчас|новост\w*|свеж\w*|последн\w*|актуальн\w*|курс\w*|погод\w*|сколько\s+стоит|цена\s+|цены\s+на|кто\s+выиграл|вышел\s+ли|вышла\s+ли|какая\s+верси\w*|последняя\s+верси\w*|релиз\w*|что\s+нового|расписани\w*|проверь\s+в\s+сети|найди\s+|latest|newest|current\s+version|version\s+of|release\w*|today|news|price|weather|search\s+web|2025|2026|2027)\b", p_low):
-            return True, p
+        # Длинные промпты (>450 символов) без явных веб-триггеров и URL — это генерация/ревью текстов, не веб-поиск
+        if len(p) > 450:
+            return False, ""
+        norm_q = re.sub(r"\b(?:сегрдн[ая]?|сегодя|сигодня|сегодн)\b", "сегодня", p, flags=re.I)
+        norm_q = re.sub(r"\b(?:сичас|сейчач)\b", "сейчас", norm_q, flags=re.I)
+        if re.search(
+            r"\b(сегодня|сегрдн\w*|сегодя|сигодня|сейчас|сичас|новост\w*|свеж\w*|последн\w*|актуальн\w*|курс\w*|погод\w*|сколько\s+стоит|цена\s+|цены\s+на|кто\s+выиграл|вышел\s+ли|вышла\s+ли|какая\s+верси\w*|последняя\s+верси\w*|релиз\w*|расписани\w*|проверь\s+в\s+сети|найди\s+|latest|newest|current\s+version|version\s+of|release\w*|today|news|price|weather|search\s+web|2025|2026|2027)\b",
+            p_low,
+        ):
+            return True, norm_q
+        if re.search(
+            r"\b(?:что|какие|где)\s+(?:нового|интересного|свежего|актуального|вышло|пишут|происходит|случилось|публикуют|почитать)\b",
+            p_low,
+        ):
+            return True, norm_q
+        if re.search(
+            r"\b(?:что|какие|где)\s+(?:[а-яёa-z0-9\-]+\s+){0,3}(?:на|в)\s+(?:тинькоф\w*|т-?ж|t-?j|journal\.tinkoff|хабр\w*|habr|vc(?:\.ru)?|рбк|rbc|лент[а-яё]*|lenta|риа\w*|ria|4pda|ixbt|дзен\w*|пикабу|pikabu|медуз\w*|форбс\w*|forbes|коммерсант\w*|ведомост\w*|тасс|tass|интерфакс\w*|сайте|портале|журнале)\b",
+            p_low,
+        ):
+            return True, norm_q
+        if re.search(r"(?:тинькоф\w*\s+журнал\w*|т-?ж\s+журнал\w*|journal\.tinkoff|t-j\.ru)", p_low):
+            return True, norm_q
         if re.search(r"\b(?:кто\s+так(?:ой|ая|ие)|что\s+так(?:ое|ой|ая)|где\s+находит\w*|когда\s+(?:был|родился|вышел)|столица\s+|население\s+)\b", p_low):
-            return True, p
+            return True, norm_q
         return False, ""
 
     def _try_fast_routes(self, prompt: str, t_start: float) -> Optional[Dict[str, Any]]:
@@ -5227,6 +5405,8 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
         history: Optional[List[Dict[str, str]]] = None,
         session_id: str = "default",
         force_thinking: Optional[bool] = None,
+        system_prompt: Optional[str] = None,
+        stateless: bool = False,
     ) -> Dict[str, Any]:
         """Собирает контекст (Skill + RAG + прицельный Web) и многоходовой ChatML payload."""
         clean_prompt = _strip_thinking_prefix(prompt)
@@ -5277,12 +5457,15 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
 
         auto_think, sc = evaluate_complexity(clean_prompt)
         think = bool(force_thinking) if force_thinking is not None else auto_think
-        # Для веб-запросов не тянем старую историю диалога, чтобы prefill в 9B был минимальным
-        sess_hist = [] if has_fast_web else (history if history is not None else _get_session_history(session_id))
-        n_pred = max(48, min(int(max_tokens or 512), 1024))
+        is_stateless = _is_stateless_session(session_id, stateless)
+        # Для веб-запросов и stateless-сессий не тянем старую историю диалога
+        sess_hist = [] if (has_fast_web or is_stateless) else (history if history is not None else _get_session_history(session_id))
+        n_pred = max(48, min(int(max_tokens or 512), 2048))
+        sys_prefix = f"<|im_start|>system\n{system_prompt.strip()}<|im_end|>\n" if (system_prompt and system_prompt.strip()) else None
         req_payload = build_node1_payload(
             user_body,
             enable_thinking=think,
+            sys_prefix=sys_prefix,
             history=sess_hist,
             ctx_tokens=4096,
             reserve_tokens=n_pred,
@@ -5307,9 +5490,11 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
         prompt = _strip_thinking_prefix(raw_prompt)
         max_tok = int(data.get("n_predict") or data.get("max_tokens") or 512)
         session_id = str(data.get("session_id") or "default")
-        if data.get("reset"):
+        is_stateless = _is_stateless_session(session_id, data.get("stateless"))
+        if data.get("reset") and not is_stateless:
             _clear_session_history(session_id)
         force_thinking = data.get("enable_thinking") if isinstance(data.get("enable_thinking"), bool) else None
+        custom_sys_prompt = str(data.get("system_prompt") or "").strip() or None
         explicit_history = data.get("history") if isinstance(data.get("history"), list) else None
 
         self.send_response(200)
@@ -5341,7 +5526,8 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
         if fast_hit is not None:
             ans = fast_hit.get("response", "")
             tier = fast_hit.get("tier", "TIER_1_FAST")
-            _append_session_turn(session_id, prompt, ans)
+            if not is_stateless:
+                _append_session_turn(session_id, prompt, ans)
             try:
                 self._sse_send({"token": ans, "tier": tier})
             except Exception:
@@ -5364,10 +5550,13 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
                 history=explicit_history,
                 session_id=session_id,
                 force_thinking=force_thinking,
+                system_prompt=custom_sys_prompt,
+                stateless=is_stateless,
             )
             if ctx.get("fast_web_fail_msg"):
                 fail_msg = ctx["fast_web_fail_msg"]
-                _append_session_turn(session_id, prompt, fail_msg)
+                if not is_stateless:
+                    _append_session_turn(session_id, prompt, fail_msg)
                 try:
                     self._sse_send({"token": fail_msg, "tier": "TIER_1_WEB_FAIL_CLOSED"})
                 except Exception:
@@ -5381,10 +5570,13 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
             web_res = ctx["web_res"]
             has_web = ctx["has_web"]
 
+            ttft_budget = 35.0 if has_web else (75.0 if ctx["think"] else 50.0)
+            req_timeout = int(ttft_budget) + 10
+
             def reader_worker():
                 try:
                     req = urllib.request.Request(f"{target_brain}/completion", data=req_data, headers={"Content-Type": "application/json"})
-                    with urllib.request.urlopen(req, timeout=90) as resp:
+                    with urllib.request.urlopen(req, timeout=req_timeout) as resp:
                         with _ACTIVE_NODE1_META_LOCK:
                             _ACTIVE_NODE1_REQ["resp"] = resp
                             _ACTIVE_NODE1_REQ["cancel_ev"] = cancel_ev
@@ -5414,7 +5606,6 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
             t_reader = threading.Thread(target=reader_worker, daemon=True)
             t_reader.start()
 
-            ttft_budget = 150.0
             idle_budget = max(14.0, 5.0 / max(0.2, _EVAL_EWMA))
             got_first = False
             last_activity = time.monotonic()
@@ -5462,7 +5653,8 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
                             snips = "\n".join(f"• {r.get('title','')}: {r.get('snippet','')}" for r in web_res.get("results", [])[:3])
                             fb_text = f"🌐 [Веб-сниппет]:\n{snips}"
                             self._sse_send({"token": fb_text})
-                            _append_session_turn(session_id, prompt, fb_text)
+                            if not is_stateless:
+                                _append_session_turn(session_id, prompt, fb_text)
                             finalize(tier="TIER_1_WEB_SNIPPET_FALLBACK", latency_ms=(time.monotonic() - t0) * 1000, ctx_pct=ctx["ctx_pct"])
                         else:
                             finalize(tier="TIER_0_LLM_ERROR", error=val, latency_ms=(time.monotonic() - t0) * 1000, ctx_pct=ctx["ctx_pct"])
@@ -5470,7 +5662,15 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
                     elif kind == "eof":
                         _emit_safe("", flush_all=True)
                         full_reply = "".join(emitted_parts).strip()
-                        if full_reply:
+                        if has_web and not got_first and not full_reply:
+                            snips = "\n".join(f"• {r.get('title','')}: {r.get('snippet','')}" for r in web_res.get("results", [])[:3])
+                            fb_text = f"🌐 [Веб-сниппет]:\n{snips}"
+                            self._sse_send({"token": fb_text})
+                            if not is_stateless:
+                                _append_session_turn(session_id, prompt, fb_text)
+                            finalize(tier="TIER_1_WEB_SNIPPET_FALLBACK", latency_ms=(time.monotonic() - t0) * 1000, ctx_pct=ctx["ctx_pct"])
+                            return
+                        if full_reply and not is_stateless:
                             _append_session_turn(session_id, prompt, full_reply)
                         tps = 0.0
                         if got_first and t_gen0 and tok_count > 1:
@@ -5493,7 +5693,8 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
                             snips = "\n".join(f"• {r.get('title','')}: {r.get('snippet','')}" for r in web_res.get("results", [])[:3])
                             fb_text = f"🌐 [Веб-сниппет]:\n{snips}"
                             self._sse_send({"token": fb_text})
-                            _append_session_turn(session_id, prompt, fb_text)
+                            if not is_stateless:
+                                _append_session_turn(session_id, prompt, fb_text)
                             finalize(tier="TIER_1_WEB_SNIPPET_FALLBACK", latency_ms=(time.monotonic() - t0) * 1000, ctx_pct=ctx["ctx_pct"])
                         else:
                             finalize(tier="TIER_0_TIMEOUT", error=f"watchdog_{'idle' if got_first else 'ttft'}_timeout", latency_ms=(time.monotonic() - t0) * 1000, ctx_pct=ctx["ctx_pct"])
@@ -5505,14 +5706,20 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
         prompt = data.get("prompt", "").strip()
         max_tok = int(data.get("n_predict") or data.get("max_tokens") or 512)
         session_id = str(data.get("session_id") or "default")
-        if data.get("reset"):
+        is_stateless = _is_stateless_session(session_id, data.get("stateless"))
+        if data.get("reset") and not is_stateless:
             _clear_session_history(session_id)
+        force_thinking = data.get("enable_thinking") if isinstance(data.get("enable_thinking"), bool) else None
+        custom_sys_prompt = str(data.get("system_prompt") or "").strip() or None
         explicit_history = data.get("history") if isinstance(data.get("history"), list) else None
         res_data, status_code = self._run_query_pipeline(
             prompt,
             max_tokens=max_tok,
             history=explicit_history,
             session_id=session_id,
+            force_thinking=force_thinking,
+            system_prompt=custom_sys_prompt,
+            stateless=is_stateless,
         )
         self.send_json(res_data, status=status_code)
 
@@ -5522,17 +5729,22 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
         max_tokens: int = 512,
         history: Optional[List[Dict[str, str]]] = None,
         session_id: str = "default",
+        force_thinking: Optional[bool] = None,
+        system_prompt: Optional[str] = None,
+        stateless: bool = False,
     ) -> Tuple[Dict[str, Any], int]:
         t_start = time.monotonic()
         prompt = _strip_thinking_prefix(prompt)
         if not prompt:
             return {"error": "Empty prompt"}, 400
+        is_stateless = _is_stateless_session(session_id, stateless)
 
         fast_hit = self._try_fast_routes(prompt, t_start)
         if fast_hit is not None:
             if "error" in fast_hit and "status_code" in fast_hit:
                 return {"error": fast_hit["error"]}, fast_hit["status_code"]
-            _append_session_turn(session_id, prompt, fast_hit.get("response", ""))
+            if not is_stateless:
+                _append_session_turn(session_id, prompt, fast_hit.get("response", ""))
             return fast_hit, 200
 
         ctx = self._prepare_llm_context(
@@ -5540,6 +5752,9 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
             max_tokens=max_tokens,
             history=history,
             session_id=session_id,
+            force_thinking=force_thinking,
+            system_prompt=system_prompt,
+            stateless=is_stateless,
         )
         req_payload = ctx["req_payload"]
         web_fast_res = ctx["web_res"]
@@ -5623,7 +5838,7 @@ class TriadRouterHandler(BaseHTTPRequestHandler):
                     except Exception as e:
                         tool_execution = {"error": f"Ошибка парсинга/исполнения tool_call: {e}"}
 
-                if content:
+                if content and not is_stateless:
                     _append_session_turn(session_id, prompt, content)
 
                 dt = (time.monotonic() - t_start) * 1000

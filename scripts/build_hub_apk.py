@@ -165,6 +165,105 @@ def build_signed_apk():
     else:
         print(f"  ⚠️ Предупреждение: {ICON_PNG} не найден!")
 
+    print("💬 Встраивание локального WebUI чата (assets/a -> :8080)...")
+    chat_html = """<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Triad-Omni Chat</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0b0f14; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; flex-direction: column; height: 100vh; }
+  #status { padding: 8px 12px; font-size: 12px; background: #121820; border-bottom: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center; }
+  .ok { color: #00e676; } .err { color: #ff5252; }
+  #chat { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 88%; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-wrap: break-word; }
+  .user { align-self: flex-end; background: #1a365d; color: #ebf8ff; border-bottom-right-radius: 4px; }
+  .bot { align-self: flex-start; background: #161b22; border: 1px solid #262c36; color: #e6edf3; border-bottom-left-radius: 4px; }
+  #bar { display: flex; gap: 8px; padding: 10px; background: #121820; border-top: 1px solid #1f2937; }
+  #inp { flex: 1; background: #0b0f14; color: #e6edf3; border: 1px solid #30363d; border-radius: 8px; padding: 10px 12px; font-size: 14px; outline: none; }
+  #inp:focus { border-color: #00e676; }
+  #send { background: #00e676; color: #0b0f14; border: none; border-radius: 8px; padding: 0 16px; font-weight: 700; font-size: 14px; cursor: pointer; }
+  #send:disabled { opacity: 0.5; }
+</style>
+</head>
+<body>
+  <div id="status">
+    <span>NODE-1: 127.0.0.1:8080</span>
+    <span id="health" class="ok">CHECKING...</span>
+  </div>
+  <div id="chat">
+    <div class="msg bot">Triad-Omni Edge AI готов. Локальный узел :8080 подключён.</div>
+  </div>
+  <div id="bar">
+    <input id="inp" type="text" placeholder="Сообщение для локальной LLM..." autocomplete="off">
+    <button id="send">OK</button>
+  </div>
+<script>
+const API = "http://127.0.0.1:8080";
+const chat = document.getElementById("chat");
+const inp = document.getElementById("inp");
+const btn = document.getElementById("send");
+const healthEl = document.getElementById("health");
+const history = [];
+
+async function checkHealth() {
+  try {
+    const r = await fetch(API + "/health");
+    const j = await r.json();
+    healthEl.textContent = j.status === "ok" ? "HEALTH: OK" : ("STATUS: " + j.status);
+    healthEl.className = j.status === "ok" ? "ok" : "err";
+  } catch (e) {
+    healthEl.textContent = "OFFLINE";
+    healthEl.className = "err";
+  }
+}
+checkHealth();
+setInterval(checkHealth, 10000);
+
+function addMsg(text, cls) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  d.textContent = text;
+  chat.appendChild(d);
+  chat.scrollTop = chat.scrollHeight;
+  return d;
+}
+
+async function send() {
+  const q = inp.value.trim();
+  if (!q || btn.disabled) return;
+  inp.value = "";
+  addMsg(q, "user");
+  history.push({ role: "user", content: q });
+  const botEl = addMsg("...", "bot");
+  btn.disabled = true;
+  try {
+    const r = await fetch(API + "/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "local", messages: history, stream: false })
+    });
+    const j = await r.json();
+    const ans = j.choices && j.choices[0] && j.choices[0].message ? j.choices[0].message.content : JSON.stringify(j);
+    botEl.textContent = ans;
+    history.push({ role: "assistant", content: ans });
+  } catch (e) {
+    botEl.textContent = "Ошибка запроса: " + e.message;
+  } finally {
+    btn.disabled = false;
+    chat.scrollTop = chat.scrollHeight;
+  }
+}
+
+btn.onclick = send;
+inp.addEventListener("keydown", e => { if (e.key === "Enter") send(); });
+</script>
+</body>
+</html>"""
+    apk_entries["assets/a"] = chat_html.encode("utf-8")
+
     print("🔐 Генерация криптографической подписи APK v1 (JAR Signature)...")
     private_key, cert = generate_signing_credentials()
 

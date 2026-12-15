@@ -1,0 +1,5 @@
+{
+  "name": "subagent-orchestrators",
+  "version": "1.0.0",
+  "description": "Lightweight orchestrator subagents routing specialized skills, plugins, and MCP servers on demand."
+}

@@ -1,0 +1,18 @@
+[
+    {
+        "merged": "com.povacam.pro.app-merged_res-20:/drawable_ic_launcher_background.xml.flat",
+        "source": "com.povacam.pro.app-main-22:/drawable/ic_launcher_background.xml"
+    },
+    {
+        "merged": "com.povacam.pro.app-merged_res-20:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "com.povacam.pro.app-main-22:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "com.povacam.pro.app-merged_res-20:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "com.povacam.pro.app-main-22:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "com.povacam.pro.app-merged_res-20:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.povacam.pro.app-main-22:/mipmap-anydpi-v26/ic_launcher.xml"
+    }
+]

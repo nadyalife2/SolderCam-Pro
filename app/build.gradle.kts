@@ -9,7 +9,7 @@ android {
 
     defaultConfig {
         applicationId = "com.soldercam.pro"
-        minSdk = 29 // Android 10 (OnePlus Nord N10 5G родная версия)
+        minSdk = 23 // Android 6.0 (Redmi Note 4 nikel / Android 6.0+)
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"

@@ -44,15 +44,15 @@ def get_notebook_dict():
             "source": [
                 "#@title 🎛️ 1. Настройки режима, LoRA-параметров и зависимостей\n",
                 "HARNESS_MODE = True #@param {type:\"boolean\"}\n",
-                "PRUNE_VOCAB_HEAD = True #@param {type:\"boolean\"}\n",
+                "PRUNE_VOCAB_HEAD = False #@param {type:\"boolean\"}\n",
                 "TARGET_VOCAB_SIZE = 64000 #@param {type:\"integer\"}\n",
                 "LORA_RANK = 32 #@param {type:\"slider\", min:4, max:64, step:4}\n",
                 "LORA_ALPHA = 64 #@param {type:\"slider\", min:8, max:128, step:8}\n",
-                "MAX_STEPS = 80 #@param {type:\"slider\", min:20, max:300, step:10}\n",
+                "MAX_STEPS = 120 #@param {type:\"slider\", min:20, max:300, step:10}\n",
                 "LEARNING_RATE = 2e-4 #@param {type:\"number\"}\n",
                 "MAX_SEQ_LENGTH = 2048 #@param {type:\"slider\", min:512, max:4096, step:256}\n",
-                "CARTRIDGE_SLUG = \"triad-omni-fast-tool\" #@param {type:\"string\"}\n",
-                "CARTRIDGE_VERSION = \"v5.2\" #@param {type:\"string\"}\n",
+                "CARTRIDGE_SLUG = \"triad-omni-graphify\" #@param {type:\"string\"}\n",
+                "CARTRIDGE_VERSION = \"v6.0\" #@param {type:\"string\"}\n",
                 "ADD_TIMESTAMP = True #@param {type:\"boolean\"}\n",
                 "\n",
                 "from datetime import datetime, timezone\n",
@@ -99,7 +99,7 @@ def get_notebook_dict():
             "outputs": [],
             "source": [
                 "#@title 📦 2. Загрузка базовой модели Qwen3.5-9B / Qwen2.5 (4-bit) и монтаж Fast-Path LoRA\n",
-                "MODEL_NAME = \"unsloth/Qwen3.5-9B-Base\" #@param [\"unsloth/Qwen3.5-9B-Base\", \"Qwen/Qwen3.5-9B\", \"unsloth/Qwen2.5-7B-Instruct-bnb-4bit\"] {allow-input: true}\n",
+                "MODEL_NAME = \"techwithsergiu/Qwen3.5-text-9B-bnb-4bit\" #@param [\"techwithsergiu/Qwen3.5-text-9B-bnb-4bit\", \"unsloth/Qwen3.5-9B-Base\", \"Qwen/Qwen3.5-9B\", \"unsloth/Qwen2.5-7B-Instruct-bnb-4bit\"] {allow-input: true}\n",
                 "from unsloth import FastLanguageModel\n",
                 "\n",
                 "print(f\"🚀 Загрузка базовой архитектуры: {MODEL_NAME}...\")\n",
@@ -179,16 +179,17 @@ def get_notebook_dict():
                 "        except Exception as e:\n",
                 "            print(f\"⚠️ Ошибка загрузки по ссылке: {e}. Переходим к ручной загрузке.\")\n",
                 "\n",
-                "# Способ Б: Поиск локальных кандидатов или ручная загрузка triad_omni_harness_sft.jsonl\n",
+                "# Способ Б: Поиск локальных кандидатов или ручная загрузка triad_omni_v6_graphify_sft.jsonl\n",
                 "if not os.path.exists(target_dataset):\n",
                 "    candidates = [f for f in os.listdir('.') if f.endswith('.jsonl') and f != target_dataset]\n",
+                "    v6_candidates = [f for f in candidates if 'v6' in f or 'graphify' in f]\n",
                 "    harness_candidates = [f for f in candidates if 'harness' in f]\n",
-                "    chosen = harness_candidates[0] if harness_candidates else (candidates[0] if candidates else None)\n",
+                "    chosen = v6_candidates[0] if v6_candidates else (harness_candidates[0] if harness_candidates else (candidates[0] if candidates else None))\n",
                 "    if chosen:\n",
                 "        shutil.copy2(chosen, target_dataset)\n",
                 "        print(f\"✅ Использован существующий файл датасета: {chosen}\")\n",
                 "    else:\n",
-                "        print(\"📤 Выберите файл triad_omni_harness_sft.jsonl или triad_omni_sft_dataset.jsonl с вашего ПК:\")\n",
+                "        print(\"📤 Выберите файл triad_omni_v6_graphify_sft.jsonl с вашего ПК:\")\n",
                 "        uploaded = files.upload()\n",
                 "        for fname in uploaded.keys():\n",
                 "            shutil.copy2(fname, target_dataset)\n",
@@ -474,9 +475,12 @@ def main():
     if colab_pkg.exists():
         (colab_pkg / "triad_omni_trainer.ipynb").write_text(nb_str, encoding="utf-8")
         harness_ds = root / "datasets" / "triad_omni_harness_sft.jsonl"
+        v6_ds = root / "datasets" / "triad_omni_v6_graphify_sft.jsonl"
+        (colab_pkg / "datasets").mkdir(parents=True, exist_ok=True)
         if harness_ds.exists():
-            (colab_pkg / "datasets").mkdir(parents=True, exist_ok=True)
             shutil.copy2(harness_ds, colab_pkg / "datasets" / "triad_omni_harness_sft.jsonl")
+        if v6_ds.exists():
+            shutil.copy2(v6_ds, colab_pkg / "datasets" / "triad_omni_v6_graphify_sft.jsonl")
         shutil.copy2(root / "scripts" / "build_harness_adapter_sft.py", colab_pkg / "build_harness_adapter_sft.py")
         shutil.copy2(root / "scripts" / "prune_vocab_head.py", colab_pkg / "prune_vocab_head.py")
         
@@ -484,9 +488,8 @@ def main():
         card_p = colab_pkg / "card.json"
         if card_p.exists():
             card_obj = json.loads(card_p.read_text(encoding="utf-8"))
-            card_obj["vocab_pruned"] = True
-            card_obj["target_vocab_size"] = 64000
-            card_obj["ram_saved_mb"] = 420.0
+            card_obj["vocab_pruned"] = False
+            card_obj["ram_saved_mb"] = 0.0
             card_p.write_text(json.dumps(card_obj, ensure_ascii=False, indent=2), encoding="utf-8")
 
         # Rebuild zip

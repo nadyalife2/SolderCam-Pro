@@ -8,5 +8,5 @@ export PREFIX=/data/data/com.termux/files/usr
 export PATH=/data/data/com.termux/files/usr/bin:$PATH
 export LD_LIBRARY_PATH=/data/data/com.termux/files/usr/lib
 export SSL_CERT_FILE=/data/data/com.termux/files/usr/etc/tls/cert.pem
-/data/local/tmp/run_termux env HOME=$HOME PREFIX=$PREFIX PATH=$PATH LD_LIBRARY_PATH=$LD_LIBRARY_PATH SSL_CERT_FILE=$SSL_CERT_FILE python3 /data/data/com.termux/files/home/omni_fast_router_v4_9.py > /data/data/com.termux/files/home/router.log 2>&1 &
+/data/local/tmp/run_termux env HOME=$HOME PREFIX=$PREFIX PATH=$PATH LD_LIBRARY_PATH=$LD_LIBRARY_PATH SSL_CERT_FILE=$SSL_CERT_FILE python3 -u /data/data/com.termux/files/home/omni_fast_router_v4_9.py > /data/data/com.termux/files/home/router.log 2>&1 &
 echo "Started"

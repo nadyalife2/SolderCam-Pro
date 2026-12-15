@@ -1,0 +1,187 @@
+﻿Load: 12.44 / 12.11 / 11.72
+CPU usage from 285360ms to 5566ms ago (2026-09-08 04:03:27.129 to 2026-09-08 04:08:06.922):
+  8.6% 1079/surfaceflinger: 4.7% user + 3.8% kernel / faults: 1433 minor 141 major
+  6.7% 2020/com.android.systemui: 4.6% user + 2% kernel / faults: 20967 minor 1811 major
+  4.5% 2208/com.android.settings: 2.7% user + 1.7% kernel / faults: 7263 minor 98 major
+  4.1% 1708/system_server: 1.9% user + 2.2% kernel / faults: 45263 minor 138 major
+  1.4% 1033/android.hardware.graphics.composer@3.4-service: 0.5% user + 0.8% kernel / faults: 1500 minor 90 major
+  2.9% 7928/ru.oneme.app: 1.6% user + 1.2% kernel / faults: 4098 minor 4023 major
+  0.5% 5330/com.yandex.browser: 0.2% user + 0.2% kernel / faults: 34677 minor 11115 major
+  0.4% 227/teei_switch_thread: 0% user + 0.4% kernel
+  0.2% 746/kfps: 0% user + 0.2% kernel
+  0.4% 2695/kworker/u33:4-ged_notify_sw_vsync: 0% user + 0.4% kernel
+  0.2% 2285/com.android.launcher3: 0.1% user + 0% kernel / faults: 2762 minor 4219 major
+  0.4% 2986/kworker/u33:0-rx5_worker: 0% user + 0.4% kernel
+  0.1% 1218/vendor.mediatek.hardware.pq_aidl-service: 0.1% user + 0% kernel
+  0.1% 1063/vendor.mediatek.hardware.mtkpower-service.mediatek: 0% user + 0% kernel
+  0.1% 187/signal_fence: 0% user + 0.1% kernel
+  0.2% 10883/kworker/u32:16-async: 0% user + 0.2% kernel / faults: 7 minor
+  0.1% 10539/com.imo.android.imoim: 0% user + 0.1% kernel / faults: 1618 minor 9321 major
+  0% 1197/camerahalserver: 0% user + 0% kernel / faults: 8401 minor
+  0% 924/irq/26-ilitek: 0% user + 0% kernel
+  0.1% 2271/com.google.android.gms: 0.1% user + 0% kernel / faults: 3497 minor 1 major
+  0% 3049/com.google.android.as: 0% user + 0% kernel / faults: 448 minor 3 major
+  0.1% 415/logd: 0% user + 0% kernel / faults: 608 minor 1 major
+  0% 5483/com.yandex.browser:AppMetrica: 0% user + 0% kernel / faults: 1029 minor 1501 major
+  0% 82/kcompactd0: 0% user + 0% kernel
+  0% 1015/statsd: 0% user + 0% kernel / faults: 12 minor 1 major
+  0% 5705/com.yandex.browser:privileged_process3: 0% user + 0% kernel / faults: 3776 minor 957 major
+  0.1% 10873/kworker/u32:14+usb20_st_wq: 0% user + 0.1% kernel / faults: 1 minor
+  0% 10869/kworker/u32:9-ged_kpi: 0% user + 0% kernel
+  0% 1/init: 0% user + 0% kernel / faults: 215 minor 211 major
+  0% 2199/com.android.phone: 0% user + 0% kernel / faults: 605 minor 3 major
+  0% 3240/com.google.android.googlequicksearchbox:googleapp: 0% user + 0% kernel / faults: 522 minor 1119 major
+  0% 2451/com.google.android.permissioncontroller: 0% user + 0% kernel / faults: 879 minor 982 major
+  0% 235/charger_thread: 0% user + 0% kernel
+  0% 2949/kworker/0:1-events: 0% user + 0% kernel
+  0% 1032/android.hardware.graphics.allocator-V2-service-mediatek: 0% user + 0% kernel / faults: 492 minor
+  0% 3613/com.google.android.googlequicksearchbox:search: 0% user + 0% kernel / faults: 277 minor 1946 major
+  0% 156/dmabuf-deferred-free-worker: 0% user + 0% kernel
+  0% 50/migration/4: 0% user + 0% kernel
+  0% 1609/mtkfusionrild: 0% user + 0% kernel / faults: 1 major
+  0% 3110/com.google.android.inputmethod.latin: 0% user + 0% kernel / faults: 274 minor 21 major
+  0% 36/migration/2: 0% user + 0% kernel
+  0% 43/migration/3: 0% user + 0% kernel
+  0% 418/servicemanager: 0% user + 0% kernel
+  0% 29/migration/1: 0% user + 0% kernel
+  0% 1013/netd: 0% user + 0% kernel / faults: 270 minor
+  0% 1162/thermal_core: 0% user + 0% kernel
+  0% 1177/cameraserver: 0% user + 0% kernel / faults: 59 minor 6 major
+  0% 1180/installd: 0% user + 0% kernel / faults: 7 minor
+  0% 2517/com.android.bluetooth: 0% user + 0% kernel / faults: 31 minor 4 major
+  0% 58/migration/5: 0% user + 0% kernel
+  0% 1089/fuelgauged: 0% user + 0% kernel
+  0% 4373/com.android.vending: 0% user + 0% kernel / faults: 170 minor 1717 major
+  0% 160/cmdq_irq_thread: 0% user + 0% kernel
+  0% 416/lmkd: 0% user + 0% kernel
+  0% 1034/android.hardware.health-service.example: 0% user + 0% kernel
+  0% 1304/android.hardware.biometrics.fingerprint-service: 0% user + 0% kernel / faults: 9 major
+  0% 2954/kworker/1:2: 0% user + 0% kernel
+  0% 24/migration/0: 0% user + 0% kernel
+  0% 92/kswapd0: 0% user + 0% kernel
+  0% 1043/android.hardware.sensors-service.multihal: 0% user + 0% kernel
+  0% 1059/android.hardware.memtrack-service.mediatek: 0% user + 0% kernel
+  0% 1478/gsm0710muxd: 0% user + 0% kernel / faults: 3 major
+  0% 2005/hif_thread: 0% user + 0% kernel
+  0% 6704/com.google.android.projection.gearhead:projection: 0% user + 0% kernel / faults: 220 minor 1701 major
+  0% 11269/kworker/3:1: 0% user + 0% kernel
+  0% 139/wdtk-3: 0% user + 0% kernel
+  0% 141/wdtk-5: 0% user + 0% kernel
+  0% 288/ueventd: 0% user + 0% kernel / faults: 5 major
+  0% 8752/kworker/2:1-mm_percpu_wq: 0% user + 0% kernel
+  0% 11142/kworker/7:2H-kverityd: 0% user + 0% kernel
+  0% 2004/main_thread: 0% user + 0% kernel
+  0% 2254/android.hardware.nfc-service-st: 0% user + 0% kernel / faults: 1 minor
+  0% 7555/com.vkontakte.android: 0% user + 0% kernel / faults: 35 minor 1222 major
+  0% 10142/kworker/4:2-events: 0% user + 0% kernel
+  0% 18/rcu_preempt: 0% user + 0% kernel
+  0% 138/wdtk-2: 0% user + 0% kernel
+  0% 140/wdtk-4: 0% user + 0% kernel
+  0% 1016/zygote64: 0% user + 0% kernel / faults: 357 minor
+  0% 1028/android.hardware.bluetooth-service-mediatek: 0% user + 0% kernel
+  0% 1046/android.hardware.usb-aidl-service.mediatek: 0% user + 0% kernel
+  0% 1072/audioserver: 0% user + 0% kernel / faults: 26 minor 3 major
+  0% 1116/touch_boost: 0% user + 0% kernel
+  0% 1185/wificond: 0% user + 0% kernel / faults: 2 major
+  0% 2537/com.google.android.ext.services: 0% user + 0% kernel / faults: 51 minor 11 major
+  0% 2609/frs: 0% user + 0% kernel
+  0% 6742/com.avito.android: 0% user + 0% kernel / faults: 33 minor 505 major
+  0% 7578/kworker/4:1H-kblockd: 0% user + 0% kernel
+  0% 10531/kworker/2:3H-kverityd: 0% user + 0% kernel
+  0% 10877/kworker/6:2-pm: 0% user + 0% kernel
+  0% 10935/com.android.DeviceAsWebcam: 0% user + 0% kernel / faults: 151 minor 467 major
+  0% 17/ksoftirqd/0: 0% user + 0% kernel
+  0% 19/rcuog/0: 0% user + 0% kernel
+  0% 23/rcu_exp_gp_kthread_worker: 0% user + 0% kernel
+  0% 54/rcuog/4: 0% user + 0% kernel
+  0% 69/rcuop/6: 0% user + 0% kernel
+  0% 76/rcuop/7: 0% user + 0% kernel
+  0% 89/kworker/7:1-events: 0% user + 0% kernel
+  0% 136/wdtk-0: 0% user + 0% kernel
+  0% 137/wdtk-1: 0% user + 0% kernel
+  0% 143/wdtk-7: 0% user + 0% kernel
+  0% 175/mtk_drm_disp_idlemgr-0: 0% user + 0% kernel
+  0% 207/irq/220-musb-hdrc: 0% user + 0% kernel
+  0% 503/transceiver: 0% user + 0% kernel
+  0% 513/android.system.suspend-service: 0% user + 0% kernel
+  0% 603/btif_rxd: 0% user + 0% kernel
+  0% 619/f2fs_ckpt-254:63: 0% user + 0% kernel
+  0% 1023/iptables-restore: 0% user + 0% kernel
+  0% 1024/ip6tables-restore: 0% user + 0% kernel
+  0% 1051/android.hardware.usb.gadget-aidl-service.mediatek: 0% user + 0% kernel / faults: 7 minor 78 major
+  0% 1061/vendor.mediatek.hardware.mtkpower_applist-service.mediatek: 0% user + 0% kernel
+  0% 2114/com.android.networkstack.process: 0% user + 0% kernel / faults: 28 minor 7 major
+  0% 2175/com.android.nfc: 0% user + 0% kernel / faults: 16 minor 3 major
+  0% 2983/kworker/5:0: 0% user + 0% kernel
+  0% 6326/com.google.android.setupwizard: 0% user + 0% kernel / faults: 18 minor 210 major
+  0% 6674/kworker/3:3H-ipi_comm: 0% user + 0% kernel
+  0% 7754/org.telegram.messenger: 0% user + 0% kernel / faults: 20 minor 265 major
+  0% 9051/kworker/5:3H-events_highpri: 0% user + 0% kernel
+  0% 10875/kworker/6:0H-kverityd: 0% user + 0% kernel
+  0% 10963/android.process.media: 0% user + 0% kernel / faults: 11 minor 1 major
+  0% 10994/com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0: 0% user + 0% kernel / faults: 29 minor 4 major
+  0% 20/rcuop/0: 0% user + 0% kernel
+  0% 33/rcuop/1: 0% user + 0% kernel
+  0% 40/rcuop/2: 0% user + 0% kernel
+  0% 47/rcuop/3: 0% user + 0% kernel
+  0% 55/rcuop/4: 0% user + 0% kernel
+  0% 62/rcuop/5: 0% user + 0% kernel
+  0% 65/migration/6: 0% user + 0% kernel
+  0% 142/wdtk-6: 0% user + 0% kernel
+  0% 146/hwrng: 0% user + 0% kernel
+  0% 176/dis_ki-0: 0% user + 0% kernel
+  0% 179/disp_echk: 0% user + 0% kernel
+  0% 238/mtk_bat_irq_thread: 0% user + 0% kernel
+  0% 240/fgauge: 0% user + 0% kernel
+  0% 247/kworker/1:1H-fsverity_read_queue: 0% user + 0% kernel
+  0% 286/init: 0% user + 0% kernel / faults: 1 minor 189 major
+  0% 420/vndservicemanager: 0% user + 0% kernel / faults: 2 major
+  0% 422/psimon: 0% user + 0% kernel
+  0% 441/vold: 0% user + 0% kernel
+  0% 514/keystore2: 0% user + 0% kernel / faults: 4 minor
+  0% 620/f2fs_discard-254:63: 0% user + 0% kernel
+  0% 630/f2fs_gc-254:63: 0% user + 0% kernel
+  0% 897/touch_boost: 0% user + 0% kernel
+  0% 934/mtk_stp_psm: 0% user + 0% kernel
+  0% 936/mtk_wmtd: 0% user + 0% kernel
+  0% 1027/android.hardware.audio.service-aidl.mediatek: 0% user + 0% kernel / faults: 2 major
+  0% 1075/gpuservice: 0% user + 0% kernel / faults: 4 minor 48 major
+  0% 1144/traced_probes: 0% user + 0% kernel / faults: 7 major
+  0% 1184/storaged: 0% user + 0% kernel
+  0% 2011/wpa_supplicant: 0% user + 0% kernel / faults: 1 major
+  0% 2163/com.mediatek.ims: 0% user + 0% kernel / faults: 2 minor 5 major
+  0% 2608/batterywarning: 0% user + 0% kernel / faults: 2 major
+  0% 2616/com.google.android.apps.wellbeing: 0% user + 0% kernel / faults: 9 minor 6 major
+  0% 3791/com.google.android.gms.unstable: 0% user + 0% kernel / faults: 7 minor 207 major
+  0% 4441/kworker/0:1H-kverityd: 0% user + 0% kernel
+  0% 4946/com.android.vending:quick_launch: 0% user + 0% kernel / faults: 2 minor 33 major
+  0% 5510/com.yandex.browser:passport: 0% user + 0% kernel / faults: 10 minor 260 major
+  0% 6670/com.mediatek.duraspeed: 0% user + 0% kernel / faults: 19 minor 145 major
+  0% 6959/com.epicgames.ega: 0% user + 0% kernel / faults: 6 minor 161 major
+  0% 7393/com.vincentb.MobControl: 0% user + 0% kernel / faults: 23 minor 622 major
+  0% 7402/com.instagram.android:fbns: 0% user + 0% kernel / faults: 153 major
+  0% 8338/ru.yandex.music: 0% user + 0% kernel / faults: 15 minor 388 major
+  0% 8715/ru.yandex.taxi:AppMetrica: 0% user + 0% kernel / faults: 15 minor 146 major
+  0% 9157/com.google.android.apps.nbu.files: 0% user + 0% kernel / faults: 8 minor 238 major
+ +0% 11369/kworker/2:2-mm_percpu_wq: 0% user + 0% kernel
+ +0% 11370/kworker/0:0-pm: 0% user + 0% kernel
+ +0% 11380/kworker/u33:1-ufs_clk_gating_0: 0% user + 0% kernel
+ +0% 11383/kworker/u32:0-ged_fence: 0% user + 0% kernel
+ +0% 11385/kworker/u33:2-kbase_pm_shader_poweroff: 0% user + 0% kernel
+ +0% 11387/kworker/6:1-pm: 0% user + 0% kernel
+ +0% 11398/kworker/5:1-mm_percpu_wq: 0% user + 0% kernel
+ +0% 11402/kworker/7:0-events: 0% user + 0% kernel
+ +0% 11409/kworker/u32:1-ufs_mtk_btag_0: 0% user + 0% kernel
+ +0% 11413/adbd: 0% user + 0% kernel
+ +0% 11453/com.google.android.webview:webview_apk: 0% user + 0% kernel
+ +0% 11470/com.google.android.webview:webview_service: 0% user + 0% kernel
+ +0% 11579/com.yandex.browser_zygote: 0% user + 0% kernel
+ +0% 11609/com.yandex.browser:sandboxed_process0:org.chromium.content.app.YaSandboxedProcessService0:1: 0% user + 0% kernel
+ +0% 11763/kworker/4:1-pm: 0% user + 0% kernel
+ +0% 11773/kworker/3:0: 0% user + 0% kernel
+ +0% 11774/kworker/1:1-pm: 0% user + 0% kernel
+ +0% 11789/kworker/u33:3: 0% user + 0% kernel
+ +0% 11793/kworker/6:2H-kverityd: 0% user + 0% kernel
+ +0% 11794/kworker/7:0H-kverityd: 0% user + 0% kernel
+ +0% 11799/dumpsys: 0% user + 0% kernel
+7.3% TOTAL: 3% user + 3.1% kernel + 0% iowait + 1% irq + 0.1% softirq

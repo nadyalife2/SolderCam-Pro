@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "structure_viewer_mcp": {
+      "command": "agy-node",
+      "args": [
+        "C:\\Users\\MSI\\.gemini\\config\\subagent_packs\\science\\plugins\\structural-biology\\sidecars\\biomolecular_structure_viewer\\dist\\mcp_entry.cjs"
+      ]
+    }
+  }
+}

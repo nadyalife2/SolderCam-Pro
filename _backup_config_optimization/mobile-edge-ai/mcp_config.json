@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "u2mcp": {
+      "command": "uvx",
+      "args": [
+        "uiautomator2-mcp-server"
+      ],
+      "disabled": false
+    },
+    "llm_mcp": {
+      "command": "python",
+      "args": [
+        "C:/Users/MSI/.llm-mcp/server.py"
+      ],
+      "env": {
+        "TRIAD_OMNI_NODE1": "http://127.0.0.1:8080/v1",
+        "TRIAD_OMNI_NODE2_LLM": "http://127.0.0.1:8081/v1",
+        "TRIAD_OMNI_NODE2_EMB": "http://127.0.0.1:8082/v1"
+      },
+      "disabled": false
+    }
+  }
+}

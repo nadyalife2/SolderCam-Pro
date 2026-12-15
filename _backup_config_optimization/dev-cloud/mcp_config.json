@@ -1,0 +1,43 @@
+{
+  "mcpServers": {
+    "gemini-api-docs": {
+      "serverUrl": "https://gemini-api-docs-mcp.dev",
+      "tools": {
+        "gemini_search_docs": {
+          "eager": true
+        },
+        "gemini_get_doc": {
+          "eager": true
+        }
+      }
+    },
+    "nvidia-inference": {
+      "command": "python",
+      "args": [
+        "C:/Users/MSI/.nvidia-mcp/server.py"
+      ]
+    },
+    "find-skill": {
+      "command": "C:\\Users\\MSI\\.nodejs\\node.exe",
+      "args": [
+        "C:\\Users\\MSI\\.find-skill\\server\\mcp\\server.js"
+      ],
+      "disabled": false
+    },
+    "playwright": {
+      "command": "C:\\Users\\MSI\\.nodejs\\node.exe",
+      "args": [
+        "C:\\Users\\MSI\\.nodejs\\node_modules\\@playwright\\mcp\\cli.js"
+      ]
+    },
+    "impeccable": {
+      "command": "python",
+      "args": [
+        "C:/Users/MSI/.impeccable/mcp/server.py"
+      ],
+      "env": {
+        "IMPECCABLE_BIN": "C:/Users/MSI/.impeccable/bin/0.1.14/impeccable.exe"
+      }
+    }
+  }
+}

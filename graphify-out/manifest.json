@@ -198,39 +198,9 @@
     "semantic_hash": ""
   },
   ".agents/rules/AGENTS.md": {
-    "mtime": 1795428058.607977,
-    "seen": 1795428130.274234,
-    "ast_hash": "d0489f252e2588b27cb6ff83a638bd3e",
-    "semantic_hash": ""
-  },
-  ".agents/skills/budget-tablet-unmasking-tuning/SKILL.md": {
-    "mtime": 1793625414.0734098,
-    "seen": 1794145471.2783382,
-    "ast_hash": "64637c7e087576335f2b451bb2130924",
-    "semantic_hash": ""
-  },
-  ".agents/skills/gadget-camera-tuning/SKILL.md": {
-    "mtime": 1793621183.1885817,
-    "seen": 1794145471.2783382,
-    "ast_hash": "77aa195943dedbc36a643e3c23085a8a",
-    "semantic_hash": ""
-  },
-  ".agents/skills/melvin-edge-ai/SKILL.md": {
-    "mtime": 1793621183.1905806,
-    "seen": 1794145471.2783382,
-    "ast_hash": "dabe967ab50d05bb87d227e83171db8b",
-    "semantic_hash": ""
-  },
-  ".agents/skills/melvin-edge-ai/references/HARDWARE_PINOUTS_AND_SOC_AUDIT.md": {
-    "mtime": 1793621183.1915796,
-    "seen": 1794145471.2783382,
-    "ast_hash": "a461e2173fc152532732866048910180",
-    "semantic_hash": ""
-  },
-  ".agents/skills/mobile-android-design/SKILL.md": {
-    "mtime": 1793621183.1955786,
-    "seen": 1794145471.2783382,
-    "ast_hash": "a6b22b3597384c2a433c6d926a12fb1c",
+    "mtime": 1797270857.3968003,
+    "seen": 1797307542.2487962,
+    "ast_hash": "cbc550d302f9a7aacb7d8bd3fc4fbd98",
     "semantic_hash": ""
   },
   "ARTICLES/01_HOW_I_TURNED_JUNK_PHONE_INTO_SMART_SPEAKER.md": {
@@ -306,9 +276,9 @@
     "semantic_hash": ""
   },
   "GEMINI.md": {
-    "mtime": 1795428045.1803546,
-    "seen": 1795428130.3391945,
-    "ast_hash": "1eda5537b642f15f9928512b307716cb",
+    "mtime": 1797270823.4024663,
+    "seen": 1797307542.2917721,
+    "ast_hash": "8f2d0f197786b630c1cdf3aefd8aadf2",
     "semantic_hash": ""
   },
   "README.md": {
@@ -1265,18 +1235,6 @@
     "ast_hash": "b2716ba04c358707b8ed0a714ccf0be1",
     "semantic_hash": ""
   },
-  ".agents/skills/rea-analysis-optimization/agents/openai.yaml": {
-    "mtime": 1795280719.9857156,
-    "seen": 1795282964.4903982,
-    "ast_hash": "4e23a32ec553e96f3ca85bbc0e59339d",
-    "semantic_hash": ""
-  },
-  ".agents/skills/rea-ci-tests-audit/agents/openai.yaml": {
-    "mtime": 1795280720.0011952,
-    "seen": 1795282964.4903982,
-    "ast_hash": "a8345ccc7ebb3e3f2165f15aa2fe0820",
-    "semantic_hash": ""
-  },
   "alpine_python.sh": {
     "mtime": 1795340820.5682247,
     "seen": 1795344312.2005765,
@@ -1323,96 +1281,6 @@
     "mtime": 1795340820.6861534,
     "seen": 1795344312.2575,
     "ast_hash": "f43cec7ca58ddfe9f883c133372a2481",
-    "semantic_hash": ""
-  },
-  ".agents/skills/rea-analysis-optimization/SKILL.md": {
-    "mtime": 1795280719.9827185,
-    "seen": 1795282964.5273764,
-    "ast_hash": "bffd0eee56806c4af6bcbf0803522f09",
-    "semantic_hash": ""
-  },
-  ".agents/skills/rea-analysis-optimization/references/kuna-case-study.md": {
-    "mtime": 1795280719.987713,
-    "seen": 1795282964.5273764,
-    "ast_hash": "b3eb6ca9ff4bd5d595af839f2fb9bccf",
-    "semantic_hash": ""
-  },
-  ".agents/skills/rea-changelog-update/SKILL.md": {
-    "mtime": 1795280719.9987068,
-    "seen": 1795282964.5273764,
-    "ast_hash": "22289fd790361c2ed44fd98bc531fe2a",
-    "semantic_hash": ""
-  },
-  ".agents/skills/rea-ci-tests-audit/SKILL.md": {
-    "mtime": 1795280719.9997065,
-    "seen": 1795282964.5273764,
-    "ast_hash": "6cad5ea149f74e0064c2f26ce7eaeaf0",
-    "semantic_hash": ""
-  },
-  ".agents/skills/rea-ci-tests-audit/references/measurement-and-ci.md": {
-    "mtime": 1795280720.0032,
-    "seen": 1795282964.5273764,
-    "ast_hash": "c60295335b5677663c12cd4eb7eafeee",
-    "semantic_hash": ""
-  },
-  ".agents/skills/rea-tool-design/SKILL.md": {
-    "mtime": 1795280720.0041988,
-    "seen": 1795282964.5273764,
-    "ast_hash": "643dfc254c96c625dc85fe371286bee3",
-    "semantic_hash": ""
-  },
-  ".agents/skills/reverse-engineer-anything/SKILL.md": {
-    "mtime": 1795280720.016193,
-    "seen": 1795282964.5273764,
-    "ast_hash": "e955fb0300ae0ff28033d5adaf28fbe8",
-    "semantic_hash": ""
-  },
-  ".agents/skills/reverse-engineer-anything/references/android-applications.md": {
-    "mtime": 1795280720.0201898,
-    "seen": 1795282964.5273764,
-    "ast_hash": "3e177af6b91ee4eb7e81cc026c83067d",
-    "semantic_hash": ""
-  },
-  ".agents/skills/reverse-engineer-anything/references/connection-and-recovery.md": {
-    "mtime": 1795280720.032184,
-    "seen": 1795282964.5273764,
-    "ast_hash": "1faccb3e06af29a02ae0b172f35f7b90",
-    "semantic_hash": ""
-  },
-  ".agents/skills/reverse-engineer-anything/references/desktop-build.md": {
-    "mtime": 1795280720.041997,
-    "seen": 1795282964.5273764,
-    "ast_hash": "1f5bf4953ee02564eac291bdfb781ec9",
-    "semantic_hash": ""
-  },
-  ".agents/skills/reverse-engineer-anything/references/environments.md": {
-    "mtime": 1795280720.051289,
-    "seen": 1795282964.5273764,
-    "ast_hash": "387be1f656bae74608f18dc2f79c3c79",
-    "semantic_hash": ""
-  },
-  ".agents/skills/reverse-engineer-anything/references/evidence-workflows.md": {
-    "mtime": 1795280720.0522902,
-    "seen": 1795282964.5273764,
-    "ast_hash": "bb8d1127f4bad4bc005a6c535d552378",
-    "semantic_hash": ""
-  },
-  ".agents/skills/reverse-engineer-anything/references/javascript-applications.md": {
-    "mtime": 1795280720.0682805,
-    "seen": 1795282964.5273764,
-    "ast_hash": "1bec820122d00be1070971c44c8ca6df",
-    "semantic_hash": ""
-  },
-  ".agents/skills/reverse-engineer-anything/references/native-and-artifacts.md": {
-    "mtime": 1795280720.0960093,
-    "seen": 1795282964.5273764,
-    "ast_hash": "258a7ebeca1dc418b5918a4f4ccc342f",
-    "semantic_hash": ""
-  },
-  ".agents/skills/reverse-engineer-anything/references/runtime-observation.md": {
-    "mtime": 1795280720.1030047,
-    "seen": 1795282964.5273764,
-    "ast_hash": "d3864d3bd70c7213c7a06840160b4054",
     "semantic_hash": ""
   },
   "ARTICLES/14_APPLE_STYLE_HARDWARE_DECK_AND_AWESOME_REA.md": {
@@ -3354,9 +3222,9 @@
     "semantic_hash": ""
   },
   "build_llamacpp.sh": {
-    "mtime": 1795340820.5692236,
-    "seen": 1795344312.210776,
-    "ast_hash": "7694ceb36ee5501e928cb69c8794680b",
+    "mtime": 1796896010.4968047,
+    "seen": 1796897898.6294034,
+    "ast_hash": "4aca9886d78db5d6bcb2edc506d5ad47",
     "semantic_hash": ""
   },
   "build_targets.sh": {
@@ -3534,9 +3402,9 @@
     "semantic_hash": ""
   },
   "scripts/omni_fast_router_v4_9.py": {
-    "mtime": 1796678854.5499804,
-    "seen": 1796678912.5010495,
-    "ast_hash": "86b2db23780a9b1dea6050f34ea42021",
+    "mtime": 1797191903.3234186,
+    "seen": 1797307542.2018275,
+    "ast_hash": "fa273da36fbf0d3c2b50007dc7d7cbb9",
     "semantic_hash": ""
   },
   "scripts/test_fast_router.py": {
@@ -3546,9 +3414,9 @@
     "semantic_hash": ""
   },
   "start_brain_mi10t_v2.sh": {
-    "mtime": 1796652569.4160037,
-    "seen": 1796652636.7024982,
-    "ast_hash": "cfe1e5bd60081120894d3a2aa1070e42",
+    "mtime": 1796901448.223767,
+    "seen": 1797098371.448254,
+    "ast_hash": "eed203070dcb66883ce233105ff0380d",
     "semantic_hash": ""
   },
   "ARTICLES/38_OMNI_ROUTER_V4_9_AND_KRYO585_CACHE_TUNING.md": {
@@ -3767,30 +3635,6 @@
     "ast_hash": "5966b9a7c94c53ad61729102beb08836",
     "semantic_hash": ""
   },
-  ".agents/skills/compose-multiplatform-patterns/SKILL.md": {
-    "mtime": 1795280719.9079516,
-    "seen": 1795282964.5243788,
-    "ast_hash": "a45cf234c2b869ddb4640d4e9eb60c48",
-    "semantic_hash": ""
-  },
-  ".agents/skills/product-growth-cro/SKILL.md": {
-    "mtime": 1795280719.9717233,
-    "seen": 1795282964.5273764,
-    "ast_hash": "2fce4ed68ec9dea82d65f6908e7e1845",
-    "semantic_hash": ""
-  },
-  ".agents/skills/seo-geo-optimizer/SKILL.md": {
-    "mtime": 1795280720.1139987,
-    "seen": 1795282964.5283756,
-    "ast_hash": "531d690f64fd9da17dea54b968df4cc9",
-    "semantic_hash": ""
-  },
-  ".agents/skills/tailwind-patterns/SKILL.md": {
-    "mtime": 1795280720.1159973,
-    "seen": 1795282964.5283756,
-    "ast_hash": "c266f2177e54b2d2e220e0c20cbd72ad",
-    "semantic_hash": ""
-  },
   "raw_docs/README.md": {
     "mtime": 1795280725.6820028,
     "seen": 1795282964.5437503,
@@ -3833,66 +3677,6 @@
     "ast_hash": "0b5489b48e6ec706923849352a4276fd",
     "semantic_hash": ""
   },
-  ".agents/skills/artifacts-builder/SKILL.md": {
-    "mtime": 1795280719.9039526,
-    "seen": 1795282964.5233788,
-    "ast_hash": "19a58e890967905a9de8095aef4a9dc2",
-    "semantic_hash": ""
-  },
-  ".agents/skills/content-creator/SKILL.md": {
-    "mtime": 1795280719.9099486,
-    "seen": 1795282964.5243788,
-    "ast_hash": "2883c39977dd9ea5e3e6a5466bc9de2c",
-    "semantic_hash": ""
-  },
-  ".agents/skills/content-marketer/SKILL.md": {
-    "mtime": 1795280719.9139452,
-    "seen": 1795282964.5243788,
-    "ast_hash": "535d7df20a7022de86cfef4db015f7af",
-    "semantic_hash": ""
-  },
-  ".agents/skills/copywriting/SKILL.md": {
-    "mtime": 1795280719.9149442,
-    "seen": 1795282964.5243788,
-    "ast_hash": "31b1b45b12b9364310c72009bddd4923",
-    "semantic_hash": ""
-  },
-  ".agents/skills/marketing-ideas/SKILL.md": {
-    "mtime": 1795280719.9357452,
-    "seen": 1795282964.5253778,
-    "ast_hash": "7de4ce0af5bb4fe4d73a5952a625bb9c",
-    "semantic_hash": ""
-  },
-  ".agents/skills/onboarding-cro/SKILL.md": {
-    "mtime": 1795280719.968725,
-    "seen": 1795282964.5273764,
-    "ast_hash": "c2495e138625e001b3ac61d158d0beec",
-    "semantic_hash": ""
-  },
-  ".agents/skills/product-manager/SKILL.md": {
-    "mtime": 1795280719.979718,
-    "seen": 1795282964.5273764,
-    "ast_hash": "6b1185a3d130ebdd962a726a3bf1bdc2",
-    "semantic_hash": ""
-  },
-  ".agents/skills/programmatic-seo/SKILL.md": {
-    "mtime": 1795280719.9817173,
-    "seen": 1795282964.5273764,
-    "ast_hash": "87a926dc91b7874b05af81dedcef8bd9",
-    "semantic_hash": ""
-  },
-  ".agents/skills/schema-markup/SKILL.md": {
-    "mtime": 1795280720.1120002,
-    "seen": 1795282964.5273764,
-    "ast_hash": "a45fbd0fb2782fd9e9e609dcf45d691f",
-    "semantic_hash": ""
-  },
-  ".agents/skills/ui-design-system/SKILL.md": {
-    "mtime": 1795280720.1359851,
-    "seen": 1795282964.5283756,
-    "ast_hash": "cef5a59371b52c42b4fe589b592d9505",
-    "semantic_hash": ""
-  },
   "cartridges/cartridge/card.json": {
     "mtime": 1795280723.0217226,
     "seen": 1795282964.4933963,
@@ -3906,9 +3690,9 @@
     "semantic_hash": ""
   },
   "scripts/build_hub_apk.py": {
-    "mtime": 1795381396.2860117,
-    "seen": 1795381834.7696428,
-    "ast_hash": "b5ad4821996a70f5a86802a4af64988c",
+    "mtime": 1797307661.0379307,
+    "seen": 1797323352.3298106,
+    "ast_hash": "b23d3723b102fd8a58dfb19faf2760cc",
     "semantic_hash": ""
   },
   "scripts/cartridge_manager.py": {
@@ -3989,12 +3773,6 @@
     "ast_hash": "0dee56ef15db23ea2c84fd5b6b7b7da3",
     "semantic_hash": ""
   },
-  ".agents/skills/content-creator/references/practico-editorial-book-ch2.md": {
-    "mtime": 1795280719.911947,
-    "seen": 1795282964.5243788,
-    "ast_hash": "250d40dab924a9ef7d50d14218ddb2a3",
-    "semantic_hash": ""
-  },
   "config/cloud_config.json": {
     "mtime": 1795280723.4987192,
     "seen": 1795282964.4943955,
@@ -4029,12 +3807,6 @@
     "mtime": 1795340824.841378,
     "seen": 1795344312.2515037,
     "ast_hash": "8f610b5c1df784ab4e68cf8de3d3a1ba",
-    "semantic_hash": ""
-  },
-  ".agents/skills/tochka-plavleniya-pipeline/SKILL.md": {
-    "mtime": 1795280720.1349852,
-    "seen": 1795282964.5283756,
-    "ast_hash": "3256e3854ddfc28eeae92e1447b5330e",
     "semantic_hash": ""
   },
   "ARTICLES/44_TOCHKA_PLAVLENIYA_SAAS_AGENT_PIPELINE.md": {
@@ -4566,9 +4338,9 @@
     "semantic_hash": ""
   },
   "app/src/main/java/com/soldercam/pro/ClusterNodeManager.kt": {
-    "mtime": 1796057982.527189,
-    "seen": 1796068419.3002512,
-    "ast_hash": "42e41e74e4382e8422dfbbf65b7948d3",
+    "mtime": 1796810343.780176,
+    "seen": 1796810643.6919317,
+    "ast_hash": "92108f3d8e121714c81f2f5fb28945cb",
     "semantic_hash": ""
   },
   "scripts/clean_termux_pristine.sh": {
@@ -5124,9 +4896,9 @@
     "semantic_hash": ""
   },
   "screenshots/mi10t_node1_status.png": {
-    "mtime": 1795287185.0872815,
-    "seen": 1795287362.227079,
-    "ast_hash": "3e420f6df57523897e8b25e34d237d1e",
+    "mtime": 1796812909.4303453,
+    "seen": 1796813321.362091,
+    "ast_hash": "04f9fce24ba5bb81a12ffe63bf75bb5f",
     "semantic_hash": ""
   },
   "screenshots/mi10t_port8000_opened.png": {
@@ -5202,9 +4974,9 @@
     "semantic_hash": ""
   },
   "screenshots/rn4_before_update.png": {
-    "mtime": 1795291955.197753,
-    "seen": 1795292495.7803752,
-    "ast_hash": "dfce4b9f525b9f06205924451b47ae1b",
+    "mtime": 1796810350.7585604,
+    "seen": 1796810644.5452075,
+    "ast_hash": "c3f7d69f77b12918f9e7fbf33979a983",
     "semantic_hash": ""
   },
   "screenshots/rn4_hub_online.png": {
@@ -7992,9 +7764,561 @@
     "semantic_hash": ""
   },
   "screenshots/mi10t_persistent_chats.png": {
-    "mtime": 1796679443.0619655,
-    "seen": 1796679457.7754521,
-    "ast_hash": "7a66c96c730b2ce7c5ea969c2333cab2",
+    "mtime": 1796679465.8083277,
+    "seen": 1796722964.788283,
+    "ast_hash": "f8c7b8035dc29e385fd2e0ad13f396be",
+    "semantic_hash": ""
+  },
+  "ARTICLES/56_SAMSUNG_GALAXY_A02_SM_A022G_DIAGNOSTICS_AND_KG_PRENORMAL.md": {
+    "mtime": 1796725907.0596752,
+    "seen": 1796726026.1898293,
+    "ast_hash": "69c680adaca0dac7b34f9a38e301b6af",
+    "semantic_hash": ""
+  },
+  "screenshots/a022g_download_mode_oem_locked.jpg": {
+    "mtime": 1796722815.3855658,
+    "seen": 1796722964.6983407,
+    "ast_hash": "6863e0711e9b64aa5c139fe9db53230a",
+    "semantic_hash": ""
+  },
+  "screenshots/a022g_download_warning.jpg": {
+    "mtime": 1796722769.6277797,
+    "seen": 1796722964.6983407,
+    "ast_hash": "6a8d5f8929f0e415b03b7c87a25bedea",
+    "semantic_hash": ""
+  },
+  "screenshots/a022g_stock_recovery_a022gdxs3bvb1.jpg": {
+    "mtime": 1796722582.7102978,
+    "seen": 1796722964.6983407,
+    "ast_hash": "b489df4bb9b71cca2014b58d5c4f5664",
+    "semantic_hash": ""
+  },
+  "screenshots/a022g_bwh1_first_boot_frp.jpg": {
+    "mtime": 1796726401.220913,
+    "seen": 1796807635.3074253,
+    "ast_hash": "9090a9ec100df80bb2c5de8ab4e1f927",
+    "semantic_hash": ""
+  },
+  "cartridges/duo-omni-fast-tool_v7.0_20261207_2151/card.json": {
+    "mtime": 1796808785.438877,
+    "seen": 1796810059.7262778,
+    "ast_hash": "ae1657377c1b728872928f4d38575420",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_before_router_deploy.png": {
+    "mtime": 1796808192.5641158,
+    "seen": 1796810060.3953302,
+    "ast_hash": "c9d3303aa6c4fa3274b5356196ff5ae7",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_cartridge_autorestart_verified.png": {
+    "mtime": 1796810010.642645,
+    "seen": 1796810060.4113188,
+    "ast_hash": "d090391203567ac96d2eb345c7f86aad",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_cartridge_v7_deployed.png": {
+    "mtime": 1796808893.5275607,
+    "seen": 1796810060.415317,
+    "ast_hash": "26fa257c5c85b7ed7265709cdc526ad1",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_router_v4_9_deployed.png": {
+    "mtime": 1796808280.3968387,
+    "seen": 1796810060.4782777,
+    "ast_hash": "58699638730ca95d602464e46eb3aeba",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_initial_state.png": {
+    "mtime": 1796810552.9262252,
+    "seen": 1796810644.5681849,
+    "ast_hash": "bdf242c87006de138443007e49f62e45",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_soldercam_updated.png": {
+    "mtime": 1796810612.142485,
+    "seen": 1796810644.5861764,
+    "ast_hash": "848d6f19efc54d83c0b4b549ab066154",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_chat_web_timing.png": {
+    "mtime": 1796810892.7200904,
+    "seen": 1796811321.2199123,
+    "ast_hash": "dbc1d691d52acf331b163d580a396fd0",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_node1_state.png": {
+    "mtime": 1796810873.6128025,
+    "seen": 1796811321.2541106,
+    "ast_hash": "58d581bb4a67d8c27bc19b5b08972432",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_web_search_fixed.png": {
+    "mtime": 1796811328.9402313,
+    "seen": 1796811384.7996278,
+    "ast_hash": "e95c433644017b7b77e7953f050446a3",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_before_web_fix_deploy.png": {
+    "mtime": 1796811458.040585,
+    "seen": 1796812192.979991,
+    "ast_hash": "06bedfd937a02b47913d8e4edac25d7f",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_final_state.png": {
+    "mtime": 1796811984.6148915,
+    "seen": 1796812193.027962,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_melvin_app.png": {
+    "mtime": 1796811906.4689875,
+    "seen": 1796812193.0539446,
+    "ast_hash": "236f80d4c2b66d5cd5dfb7eb4cb16ed1",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_melvin_duo_omni_updated.png": {
+    "mtime": 1796812131.4008427,
+    "seen": 1796812193.0539446,
+    "ast_hash": "4f80c4274e9a6ddbfa9060ccf3053ce7",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_router_restarted.png": {
+    "mtime": 1796812908.679568,
+    "seen": 1796813321.727867,
+    "ast_hash": "c7636df245d2698e6fdf0ab437fbea21",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_web_fix_deployed.png": {
+    "mtime": 1796811467.6009114,
+    "seen": 1796812193.1151404,
+    "ast_hash": "295dc45c172ccaf041fa3a1e430ba8ff",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_tests_passed.png": {
+    "mtime": 1796813201.310138,
+    "seen": 1796813321.754174,
+    "ast_hash": "0d0faa4ca136884a8c5646842c897914",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_optimized_skill_test.png": {
+    "mtime": 1796816708.0648346,
+    "seen": 1796816740.388802,
+    "ast_hash": "b9002bc8c2ebb44b39e1f9170392accd",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_tool_calls_test.png": {
+    "mtime": 1796817516.9298244,
+    "seen": 1796817564.6297615,
+    "ast_hash": "da08997c636c17ee6bb16253ce0b6e0f",
+    "semantic_hash": ""
+  },
+  "datasets/1.pdf": {
+    "mtime": 1796847075.313702,
+    "seen": 1796894914.6569738,
+    "ast_hash": "8e638dd8738250696152458ac5af6c27",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_before_upgrade.png": {
+    "mtime": 1796895260.8237104,
+    "seen": 1796897899.2106454,
+    "ast_hash": "6b479a7bea2ae21e11a7f995f3a37241",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_kleidiai_mtp_live.png": {
+    "mtime": 1796896140.1733603,
+    "seen": 1796897899.2356288,
+    "ast_hash": "6b479a7bea2ae21e11a7f995f3a37241",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_twil8b_kleidiai.png": {
+    "mtime": 1796897144.7601297,
+    "seen": 1796897899.2696087,
+    "ast_hash": "6b479a7bea2ae21e11a7f995f3a37241",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_digest_upgrades.png": {
+    "mtime": 1796894826.224375,
+    "seen": 1796897899.4922643,
+    "ast_hash": "ddda1e8b8c987faaf42111ace73b672d",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_app_updated.png": {
+    "mtime": 1796899199.3711607,
+    "seen": 1797098371.856562,
+    "ast_hash": "babe98c6864e91762fa8ae64afc7c30f",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_cluster_hub_launched.png": {
+    "mtime": 1796900063.3144264,
+    "seen": 1797098371.8805442,
+    "ast_hash": "b5b18ef6fef06e24f70267a3cad20753",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_current_err.png": {
+    "mtime": 1796904937.2970686,
+    "seen": 1797098371.8865426,
+    "ast_hash": "71604efebf19376f1c1e28a11d3e35d4",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_magisk_check.png": {
+    "mtime": 1796901027.7206607,
+    "seen": 1797098371.8955348,
+    "ast_hash": "1294b8486900809cd15adeb65ff85606",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_oom_fixed.png": {
+    "mtime": 1796901468.6227841,
+    "seen": 1797098371.9037275,
+    "ast_hash": "33bdddeab4b674d5f11ed2234d8c726a",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_screen_check.png": {
+    "mtime": 1796900477.4675217,
+    "seen": 1797098371.921404,
+    "ast_hash": "8be61f0e641d8c3bfd8b013c85e80c97",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_screen_fixed.png": {
+    "mtime": 1796900572.9901183,
+    "seen": 1797098371.921404,
+    "ast_hash": "c7ab6f03487a22f38e9e4fca942eacc2",
+    "semantic_hash": ""
+  },
+  "screenshots/mi10t_ui_patched.png": {
+    "mtime": 1796905723.4367106,
+    "seen": 1797098371.9315171,
+    "ast_hash": "5b2e81d1b5b3471fcd1334d1dfa24a11",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_restarted_live.png": {
+    "mtime": 1796902270.9889226,
+    "seen": 1797098372.1620052,
+    "ast_hash": "640b80393f7f7c725dd533faf839eb9e",
+    "semantic_hash": ""
+  },
+  "_backup_config_optimization/dev-cloud/mcp_config.json": {
+    "mtime": 1797097939.5411246,
+    "seen": 1797307542.0846405,
+    "ast_hash": "9150731622516ef53a003a39913d55a0",
+    "semantic_hash": ""
+  },
+  "_backup_config_optimization/mobile-edge-ai/mcp_config.json": {
+    "mtime": 1797097939.4813592,
+    "seen": 1797307542.0856404,
+    "ast_hash": "dee422be011ef1883cea95465c20d40f",
+    "semantic_hash": ""
+  },
+  "_backup_config_optimization/reverse-engineering/mcp_config.json": {
+    "mtime": 1796226945.438253,
+    "seen": 1797307542.0856404,
+    "ast_hash": "7c0712e94c24dc1d4670d5acbd18f604",
+    "semantic_hash": ""
+  },
+  "_backup_config_optimization/science/mcp_config.json": {
+    "mtime": 1797097939.5940747,
+    "seen": 1797307542.0856404,
+    "ast_hash": "50ae1ffe96fdc138dbb8507660b6acae",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/dev-cloud/mcp_config.json": {
+    "mtime": 1797277944.982123,
+    "seen": 1797307542.0856404,
+    "ast_hash": "545f1d29c4663d3ca3338368846887c5",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/mcp_configs/dev-cloud_mcp_config.browser.json": {
+    "mtime": 1797273632.1092322,
+    "seen": 1797307542.0856404,
+    "ast_hash": "abfe824dda14aed16c171c181a04e032",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/mcp_configs/dev-cloud_mcp_config.json": {
+    "mtime": 1797277944.982123,
+    "seen": 1797307542.0856404,
+    "ast_hash": "545f1d29c4663d3ca3338368846887c5",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/mcp_configs/mobile-edge-ai_mcp_config.json": {
+    "mtime": 1797273594.4762788,
+    "seen": 1797307542.0856404,
+    "ast_hash": "776f26573fabd5e44670256deef58343",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/mcp_configs/reverse-engineering_mcp_config.heavy.json": {
+    "mtime": 1797270970.4976282,
+    "seen": 1797307542.0856404,
+    "ast_hash": "7c0712e94c24dc1d4670d5acbd18f604",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/mcp_configs/reverse-engineering_mcp_config.json": {
+    "mtime": 1797273505.9898565,
+    "seen": 1797307542.0856404,
+    "ast_hash": "39fcaa6fd7f6d4d670500978ca977562",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/mcp_configs/science_mcp_config.json": {
+    "mtime": 1797097939.5940747,
+    "seen": 1797307542.0856404,
+    "ast_hash": "50ae1ffe96fdc138dbb8507660b6acae",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/mobile-edge-ai/mcp_config.json": {
+    "mtime": 1797273594.4762788,
+    "seen": 1797307542.0856404,
+    "ast_hash": "776f26573fabd5e44670256deef58343",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/plugin.json": {
+    "mtime": 1796226966.1905317,
+    "seen": 1797307542.0856404,
+    "ast_hash": "64add6c4bed05a9085adf6dd300d5404",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/reverse-engineering/mcp_config.json": {
+    "mtime": 1797273505.9898565,
+    "seen": 1797307542.0856404,
+    "ast_hash": "39fcaa6fd7f6d4d670500978ca977562",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/science/mcp_config.json": {
+    "mtime": 1797097939.5940747,
+    "seen": 1797307542.0856404,
+    "ast_hash": "50ae1ffe96fdc138dbb8507660b6acae",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/subagent-orchestrators/plugin.json": {
+    "mtime": 1796226966.1905317,
+    "seen": 1797307542.0856404,
+    "ast_hash": "64add6c4bed05a9085adf6dd300d5404",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/subagent_packs/dev-cloud/mcp_config.browser.json": {
+    "mtime": 1797273632.1092322,
+    "seen": 1797307542.0856404,
+    "ast_hash": "abfe824dda14aed16c171c181a04e032",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/subagent_packs/dev-cloud/mcp_config.json": {
+    "mtime": 1797273669.8395734,
+    "seen": 1797307542.0856404,
+    "ast_hash": "545f1d29c4663d3ca3338368846887c5",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/subagent_packs/mobile-edge-ai/mcp_config.json": {
+    "mtime": 1797273594.4762788,
+    "seen": 1797307542.0856404,
+    "ast_hash": "776f26573fabd5e44670256deef58343",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/subagent_packs/reverse-engineering/mcp_config.heavy.json": {
+    "mtime": 1797270970.4976282,
+    "seen": 1797307542.0856404,
+    "ast_hash": "7c0712e94c24dc1d4670d5acbd18f604",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/subagent_packs/reverse-engineering/mcp_config.json": {
+    "mtime": 1797273505.9898565,
+    "seen": 1797307542.0856404,
+    "ast_hash": "39fcaa6fd7f6d4d670500978ca977562",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/subagent_packs/science/mcp_config.json": {
+    "mtime": 1797097939.5940747,
+    "seen": 1797307542.0856404,
+    "ast_hash": "50ae1ffe96fdc138dbb8507660b6acae",
+    "semantic_hash": ""
+  },
+  "start_brain_mi10t_v3.sh": {
+    "mtime": 1797323582.743784,
+    "seen": 1797323788.3390248,
+    "ast_hash": "a661571198fef7dff0955543a48539f9",
+    "semantic_hash": ""
+  },
+  "_backup_config_optimization/AGENTS.md": {
+    "mtime": 1796897836.720552,
+    "seen": 1797307542.2957675,
+    "ast_hash": "1a0d06338f1f8d4790e5ee3288205808",
+    "semantic_hash": ""
+  },
+  "_backup_config_optimization/GEMINI.md": {
+    "mtime": 1796897836.3337562,
+    "seen": 1797307542.2957675,
+    "ast_hash": "c1bfa1680c9f9e67964d104b23bbdeeb",
+    "semantic_hash": ""
+  },
+  "_backup_config_optimization/skills_list.txt": {
+    "mtime": 1797268343.7729547,
+    "seen": 1797307542.2957675,
+    "ast_hash": "fb6d650d789ae3f583ae3c736263a94d",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/ORCHESTRATORS_MAP.md": {
+    "mtime": 1797098007.0120518,
+    "seen": 1797307542.2957675,
+    "ast_hash": "f6326b088c1ff51188b462eead51eeaf",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/agents/apktool-agent.md": {
+    "mtime": 1797277944.9638638,
+    "seen": 1797307542.2957675,
+    "ast_hash": "5afc24d09ef341a94d0543b66f9f4b09",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/agents/dev-cloud-orchestrator.md": {
+    "mtime": 1797277944.977741,
+    "seen": 1797307542.2957675,
+    "ast_hash": "67a34989015834314f7db07154bf89b1",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/agents/growth-personal-orchestrator.md": {
+    "mtime": 1797097993.6687696,
+    "seen": 1797307542.2957675,
+    "ast_hash": "fee45f036d504e59dd54e7c4633afd4f",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/agents/mobile-edge-orchestrator.md": {
+    "mtime": 1797277944.9662192,
+    "seen": 1797307542.2957675,
+    "ast_hash": "dcadaf85641ef1791d3e7bd5ce7aee63",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/agents/re-orchestrator.md": {
+    "mtime": 1797277944.944519,
+    "seen": 1797307542.2957675,
+    "ast_hash": "1ccee3c01c28bf707d50d9b32c381aa3",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/agents/science-orchestrator.md": {
+    "mtime": 1797097993.5854962,
+    "seen": 1797307542.2957675,
+    "ast_hash": "88a06a6f7b93469c017253fdca78fc4e",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/subagent-orchestrators/apktool-agent.md": {
+    "mtime": 1797277944.9638638,
+    "seen": 1797307542.2957675,
+    "ast_hash": "5afc24d09ef341a94d0543b66f9f4b09",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/subagent-orchestrators/dev-cloud-orchestrator.md": {
+    "mtime": 1797277944.977741,
+    "seen": 1797307542.2957675,
+    "ast_hash": "67a34989015834314f7db07154bf89b1",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/subagent-orchestrators/growth-personal-orchestrator.md": {
+    "mtime": 1797097993.6687696,
+    "seen": 1797307542.2957675,
+    "ast_hash": "fee45f036d504e59dd54e7c4633afd4f",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/subagent-orchestrators/mobile-edge-orchestrator.md": {
+    "mtime": 1797277944.9662192,
+    "seen": 1797307542.2957675,
+    "ast_hash": "dcadaf85641ef1791d3e7bd5ce7aee63",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/subagent-orchestrators/re-orchestrator.md": {
+    "mtime": 1797277944.944519,
+    "seen": 1797307542.2957675,
+    "ast_hash": "1ccee3c01c28bf707d50d9b32c381aa3",
+    "semantic_hash": ""
+  },
+  "_backup_config_v2_upgrade/subagent-orchestrators/science-orchestrator.md": {
+    "mtime": 1797097993.5854962,
+    "seen": 1797307542.2957675,
+    "ast_hash": "88a06a6f7b93469c017253fdca78fc4e",
+    "semantic_hash": ""
+  },
+  "screenshots/a02_initial_state.png": {
+    "mtime": 1797167240.664412,
+    "seen": 1797307542.5720205,
+    "ast_hash": "d6a77c0aae71a124e7aabb302f861060",
+    "semantic_hash": ""
+  },
+  "screenshots/a02_launcher.png": {
+    "mtime": 1797167508.9655297,
+    "seen": 1797307542.5720205,
+    "ast_hash": "2fc3c2ee925200d8dc7373be09765698",
+    "semantic_hash": ""
+  },
+  "screenshots/a02_screen_awake.png": {
+    "mtime": 1797167360.007337,
+    "seen": 1797307542.5720205,
+    "ast_hash": "d6a77c0aae71a124e7aabb302f861060",
+    "semantic_hash": ""
+  },
+  "screenshots/a02_screen_debloat.png": {
+    "mtime": 1797170520.8555665,
+    "seen": 1797307542.5720205,
+    "ast_hash": "2fc3c2ee925200d8dc7373be09765698",
+    "semantic_hash": ""
+  },
+  "screenshots/a02_triad_hub.png": {
+    "mtime": 1797171858.9045467,
+    "seen": 1797307542.5720205,
+    "ast_hash": "2fc3c2ee925200d8dc7373be09765698",
+    "semantic_hash": ""
+  },
+  "screenshots/a02_triad_hub_active.png": {
+    "mtime": 1797172046.457003,
+    "seen": 1797307542.5720205,
+    "ast_hash": "2fc3c2ee925200d8dc7373be09765698",
+    "semantic_hash": ""
+  },
+  "scripts/triad_hub_ctrl.py": {
+    "mtime": 1797309261.4136624,
+    "seen": 1797323352.3999968,
+    "ast_hash": "ef0a1c8f1665fd4e660d129481fcf2ea",
+    "semantic_hash": ""
+  },
+  ".agents/skills/duo-omni-dsh-tuning/SKILL.md": {
+    "mtime": 1797309414.1947916,
+    "seen": 1797323352.426361,
+    "ast_hash": "cb141ec693113017c3ecd8f12d3eaf81",
+    "semantic_hash": ""
+  },
+  "scripts/webui_index.html": {
+    "mtime": 1797322208.4163191,
+    "seen": 1797323352.5123303,
+    "ast_hash": "068c98b139f802b64b2e284b69d69aae",
+    "semantic_hash": ""
+  },
+  "screenshots/rn4_triad_omni_final.png": {
+    "mtime": 1797323296.0868707,
+    "seen": 1797323353.2840996,
+    "ast_hash": "3353091a19b6d38e91a7432a3b05d50e",
+    "semantic_hash": ""
+  },
+  "screenshots/triad_after.png": {
+    "mtime": 1797307731.3923965,
+    "seen": 1797323353.3240712,
+    "ast_hash": "9cb88a4de9baa6ea5aefb28407a0b313",
+    "semantic_hash": ""
+  },
+  "screenshots/triad_before.png": {
+    "mtime": 1797307565.88801,
+    "seen": 1797323353.3240712,
+    "ast_hash": "797c5227d0a103b1629e58fa8ef7a795",
+    "semantic_hash": ""
+  },
+  "screenshots/triad_hub_full.png": {
+    "mtime": 1797309366.6931465,
+    "seen": 1797323353.3240712,
+    "ast_hash": "028f9a5aa4522b6313fc39849595fb40",
+    "semantic_hash": ""
+  },
+  "screenshots/triad_hub_light.png": {
+    "mtime": 1797310440.262259,
+    "seen": 1797323353.3240712,
+    "ast_hash": "fecdcae8857b4ac978128c235204294d",
+    "semantic_hash": ""
+  },
+  "screenshots/qa_final.png": {
+    "mtime": 1797323375.8292406,
+    "seen": 1797323788.9167137,
+    "ast_hash": "6b479a7bea2ae21e11a7f995f3a37241",
     "semantic_hash": ""
   }
 }

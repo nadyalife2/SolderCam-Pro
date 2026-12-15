@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "u2mcp": {
+      "command": "uvx",
+      "args": [
+        "uiautomator2-mcp-server"
+      ],
+      "disabled": false
+    }
+  }
+}
