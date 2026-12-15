@@ -29,7 +29,7 @@ nohup "$BIN" -m "$MODEL" \
     --host 0.0.0.0 --port 8080 \
     --path /data/data/com.termux/files/home/webui \
     -np 1 -c 4096 -t 4 -tb 4 -b 512 -ub 512 \
-    -ctk q4_0 -ctv q4_0 -fa on --jinja \
+    -ctk q8_0 -ctv q4_0 -fa on --jinja \
     --cache-reuse 64 --cache-ram 512 \
     --reasoning-budget 0 \
     --log-file "$LOG" >/dev/null 2>&1 &

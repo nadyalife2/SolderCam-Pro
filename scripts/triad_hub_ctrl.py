@@ -153,6 +153,7 @@ class ThermalPowerGuard:
     def step(self):
         cap = int(read_file("/sys/class/power_supply/battery/capacity", "0") or 0)
         btemp = int(read_file("/sys/class/power_supply/battery/temp", "0") or 0) / 10.0
+        soct = int(read_file("/sys/class/thermal/thermal_zone1/temp", "0") or 0) / 1000.0
         susp = int(read_file(self.INPUT_SUSPEND_PATH, "0") or 0)
 
         # Hysteresis for input_suspend
@@ -163,12 +164,12 @@ class ThermalPowerGuard:
             if susp != 0:
                 self._write_sysfs(self.INPUT_SUSPEND_PATH, 0)
 
-        # Stepped scaling_max_freq on policy4/policy7
-        if btemp >= 41.0:
+        # Stepped scaling_max_freq on policy4/policy7 (SoC thermal + battery emergency cap)
+        if btemp >= 48.0 or soct >= 85.0:
             tier, ratio = 3, 0.35
-        elif btemp >= 38.0:
+        elif soct >= 78.0:
             tier, ratio = 2, 0.55
-        elif btemp >= 35.0:
+        elif soct >= 70.0:
             tier, ratio = 1, 0.80
         else:
             tier, ratio = 0, 1.00
@@ -213,12 +214,15 @@ def start_llama(model_name, budget):
     cmd = [
         BIN, "-m", model_path,
         "--host", "0.0.0.0", "--port", "8080",
-        "-c", "4096", "-t", "4", "-tb", "4", "-b", "256", "-ub", "128",
+        "-c", "4096", "-t", "4", "-tb", "4", "-b", "512", "-ub", "512",
+        "-np", "1", "--cache-reuse", "256", "--cache-ram", "512",
         "-ctk", "q8_0", "-ctv", "q8_0", "-fa", "on", "--jinja",
         "--reasoning-budget", str(STATE["reasoning_budget"]),
         "--path", WEBUI,
         "--log-file", LOG,
     ]
+    if os.path.getsize(model_path) <= 3.5 * (1024 ** 3):
+        cmd.append("--no-mmap")
     proc = subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     pid = proc.pid
     subprocess.run(["taskset", "-ap", "f0", str(pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
