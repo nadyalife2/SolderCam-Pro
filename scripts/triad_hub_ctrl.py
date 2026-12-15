@@ -4,6 +4,8 @@ import json
 import os
 import re
 import subprocess
+import threading
+import time
 import urllib.request
 from urllib.error import URLError
 
@@ -98,13 +100,114 @@ def get_tok_s():
         pass
     return None
 
+def stop_llama():
+    subprocess.run(["pkill", "-TERM", "llama-server"], stderr=subprocess.DEVNULL)
+    deadline = time.time() + 3.0
+    while time.time() < deadline:
+        if not get_llama_cmdline():
+            return
+        time.sleep(0.25)
+    subprocess.run(["pkill", "-9", "llama-server"], stderr=subprocess.DEVNULL)
+
+
+class ThermalPowerGuard:
+    POLICY4_DIR = "/sys/devices/system/cpu/cpufreq/policy4"
+    POLICY7_DIR = "/sys/devices/system/cpu/cpufreq/policy7"
+    INPUT_SUSPEND_PATH = "/sys/class/power_supply/battery/input_suspend"
+
+    def __init__(self):
+        self.thermal_tier = 0
+        self.gold_freqs = self._read_avail_freqs(self.POLICY4_DIR)
+        self.prime_freqs = self._read_avail_freqs(self.POLICY7_DIR)
+        self.gold_max_khz = self.gold_freqs[-1] if self.gold_freqs else None
+        self.prime_max_khz = self.prime_freqs[-1] if self.prime_freqs else None
+
+    @staticmethod
+    def _read_avail_freqs(policy_dir):
+        raw = read_file(os.path.join(policy_dir, "scaling_available_frequencies"), "")
+        freqs = []
+        for tok in raw.split():
+            try:
+                freqs.append(int(tok))
+            except ValueError:
+                pass
+        return sorted(set(freqs))
+
+    @staticmethod
+    def _write_sysfs(path, val):
+        try:
+            with open(path, "w") as f:
+                f.write(str(val))
+            return True
+        except Exception:
+            return False
+
+    @staticmethod
+    def _pick_freq(freqs, ratio):
+        if not freqs:
+            return None
+        idx = int(round((len(freqs) - 1) * ratio))
+        idx = max(0, min(len(freqs) - 1, idx))
+        return freqs[idx]
+
+    def step(self):
+        cap = int(read_file("/sys/class/power_supply/battery/capacity", "0") or 0)
+        btemp = int(read_file("/sys/class/power_supply/battery/temp", "0") or 0) / 10.0
+        susp = int(read_file(self.INPUT_SUSPEND_PATH, "0") or 0)
+
+        # Hysteresis for input_suspend
+        if cap >= 60 or btemp >= 38.0:
+            if susp != 1:
+                self._write_sysfs(self.INPUT_SUSPEND_PATH, 1)
+        elif cap <= 45 and btemp <= 35.0:
+            if susp != 0:
+                self._write_sysfs(self.INPUT_SUSPEND_PATH, 0)
+
+        # Stepped scaling_max_freq on policy4/policy7
+        if btemp >= 41.0:
+            tier, ratio = 3, 0.35
+        elif btemp >= 38.0:
+            tier, ratio = 2, 0.55
+        elif btemp >= 35.0:
+            tier, ratio = 1, 0.80
+        else:
+            tier, ratio = 0, 1.00
+
+        self.thermal_tier = tier
+        if not self.gold_freqs:
+            self.gold_freqs = self._read_avail_freqs(self.POLICY4_DIR)
+        if not self.prime_freqs:
+            self.prime_freqs = self._read_avail_freqs(self.POLICY7_DIR)
+
+        g_khz = self._pick_freq(self.gold_freqs, ratio)
+        p_khz = self._pick_freq(self.prime_freqs, ratio)
+        if g_khz is not None:
+            self.gold_max_khz = g_khz
+            self._write_sysfs(os.path.join(self.POLICY4_DIR, "scaling_max_freq"), g_khz)
+        if p_khz is not None:
+            self.prime_max_khz = p_khz
+            self._write_sysfs(os.path.join(self.POLICY7_DIR, "scaling_max_freq"), p_khz)
+
+
+GUARD = ThermalPowerGuard()
+
+
+def _guard_loop():
+    while True:
+        try:
+            GUARD.step()
+        except Exception:
+            pass
+        time.sleep(5)
+
+
 def start_llama(model_name, budget):
     model_path = os.path.join(MODELS_DIR, os.path.basename(model_name))
     if not os.path.exists(model_path):
         return False, f"Model not found: {model_path}"
     STATE["model"] = os.path.basename(model_name)
     STATE["reasoning_budget"] = int(budget)
-    subprocess.run(["pkill", "-9", "llama-server"], stderr=subprocess.DEVNULL)
+    stop_llama()
     env = os.environ.copy()
     env["LD_LIBRARY_PATH"] = LD_PATH
     cmd = [
@@ -165,6 +268,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 "soc_temp": round(soct, 1),
                 "memory": get_memory(),
                 "tok_s": get_tok_s(),
+                "thermal_tier": GUARD.thermal_tier,
+                "gold_max_khz": GUARD.gold_max_khz,
+                "prime_max_khz": GUARD.prime_max_khz,
             })
         elif self.path in ("/", "/index.html"):
             idx = os.path.join(WEBUI, "index.html")
@@ -206,10 +312,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             ok, msg = start_llama(mod, rb)
             self._json(200 if ok else 400, {"ok": ok, "message": msg, "model": mod, "reasoning_budget": int(rb)})
         elif self.path == "/api/llama/stop":
-            subprocess.run(["pkill", "-9", "llama-server"], stderr=subprocess.DEVNULL)
+            stop_llama()
             self._json(200, {"ok": True, "message": "Stopped"})
         else:
             self._json(404, {"error": "not found"})
 
 if __name__ == "__main__":
+    threading.Thread(target=_guard_loop, daemon=True).start()
     http.server.ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

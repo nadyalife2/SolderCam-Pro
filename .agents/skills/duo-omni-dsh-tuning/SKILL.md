@@ -15,3 +15,7 @@
 - **Controller (`scripts/triad_hub_ctrl.py`):** Lightweight root Python HTTP server on `:8088` (`/api/status`, model switching, `input_suspend` battery bypass toggle, `llama-server` start/stop/restart, RAM/Swap/SoC/battery telemetry).
 - **WebUI (`scripts/webui_index.html`):** Deployed to `/data/data/com.termux/files/home/webui/index.html` and served by `llama-server --path /data/data/com.termux/files/home/webui` inside `TriadOmni_Cluster_Hub.apk` (`ai.melvin.app`).
 - **4 Tabs:** **Чат** (`:8080/v1/chat/completions`), **Картриджи** (switch active `.gguf`), **Питание** (`capacity`, `temp`, `soc_temp`, `input_suspend`), **Система** (`RAM/Swap`, `tok/s`, restart/stop).
+
+## ThermalPowerGuard, Graceful Stop & Prompt Cache
+- **`scripts/triad_hub_ctrl.py`:** Use `stop_llama()` (`pkill -TERM`, wait up to 3s, fallback `-9`). Background `ThermalPowerGuard` polls every 5s: `input_suspend=1` at `capacity >= 60%` or `temp >= 38.0°C`, `0` at `<=45%` and `<=35.0°C`, plus stepped `scaling_max_freq` on `policy4`/`policy7` from `scaling_available_frequencies`.
+- **`omni_fast_router_v4_9.py`:** Keep `_SYSTEM_PROMPT_STATIC` byte-identical at the start of prompts; append dynamic RAG, web snippets, and grounding into `user_body` for `--cache-reuse 256 --cache-ram 512`. Log `[KV-CACHE] cache_n=<val>` from `timings.cache_n`.
