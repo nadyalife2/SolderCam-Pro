@@ -282,9 +282,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795287184.9907508,
-    "seen": 1795287361.953371,
-    "ast_hash": "9aa0f2524ea46adbb8d3b8359d21860e",
+    "mtime": 1797341998.632125,
+    "seen": 1797342083.735268,
+    "ast_hash": "10fe2cfc7159956faf1dfbc0bb53fdb9",
     "semantic_hash": ""
   },
   "REDMI_NOTE_4_NIKEL_UNBRICK_GUIDE.md": {
@@ -8130,9 +8130,9 @@
     "semantic_hash": ""
   },
   "start_brain_mi10t_v3.sh": {
-    "mtime": 1797329008.8670714,
-    "seen": 1797329470.2852175,
-    "ast_hash": "80510ca163cba692b18154534f79c0e5",
+    "mtime": 1797331438.1050618,
+    "seen": 1797339274.0575197,
+    "ast_hash": "da0392f9d1427751c53b0c1937e3870a",
     "semantic_hash": ""
   },
   "_backup_config_optimization/AGENTS.md": {
@@ -8274,9 +8274,9 @@
     "semantic_hash": ""
   },
   ".agents/skills/duo-omni-dsh-tuning/SKILL.md": {
-    "mtime": 1797309414.1947916,
-    "seen": 1797323352.426361,
-    "ast_hash": "cb141ec693113017c3ecd8f12d3eaf81",
+    "mtime": 1797329547.6729352,
+    "seen": 1797339274.0735106,
+    "ast_hash": "414cc62da033fc8705044da5d0acdc6a",
     "semantic_hash": ""
   },
   "scripts/webui_index.html": {
@@ -8319,6 +8319,12 @@
     "mtime": 1797323375.8292406,
     "seen": 1797323788.9167137,
     "ast_hash": "6b479a7bea2ae21e11a7f995f3a37241",
+    "semantic_hash": ""
+  },
+  "omni_fast_router_v4_9.py": {
+    "mtime": 1797344094.4442744,
+    "seen": 1797344826.410863,
+    "ast_hash": "63c7b3e79fa9fc5080a7d99d5e29ef6b",
     "semantic_hash": ""
   }
 }

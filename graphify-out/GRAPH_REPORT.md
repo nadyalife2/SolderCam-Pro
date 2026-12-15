@@ -1,23 +1,23 @@
 # Graph Report - для one plus nord n10  (2026-12-15)
 
 ## Corpus Check
-- 368 files · ~804,550 words
+- 369 files · ~829,729 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 76 file(s) not represented in the graph (top: .jsonl 32, .xml 19, .bat 7)
 
 ## Summary
-- 2664 nodes · 4311 edges · 242 communities (167 shown, 75 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 27 edges (avg confidence: 0.84)
+- 2834 nodes · 4795 edges · 257 communities (184 shown, 73 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 38 edges (avg confidence: 0.84)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
 - povacam/pro/MainActivity.kt
 - Any
-- colab_package/prune_vocab_head.py
+- test_harness_adapter.py
 - organizer_engine.py
 - BugTracker
-- smart_calc.py
-- knowledge_manager.py
+- web_search
+- TriadRouterHandler
 - MainActivity
 - Как я оживила кирпич Xiaomi Redmi Note 4 (MTK Nikel): Пошаговый гайд от первого лица без воды и магии
 - Боевая тройка (на каждый день)
@@ -39,16 +39,16 @@
 - triad_armv8_bench.py
 - Единая инженерная инструкция: «Triad-Omni v4.0 (Hardware Deck Edition)»
 - MainActivity
-- colab_package/build_harness_adapter_sft.py
+- omni_fast_router_v4_9.py
 - RickVoiceEngine
 - Профиль авторского голоса и стиля: Practico (Редакция 2)
 - Project Guidelines: Triad-Omni Edge AI Cluster (Xiaomi Mi 10T, OnePlus Nord N10 5G, Redmi Note 4)
 - run_router.sh
 - soc_database.py
 - start_melvin.sh
-- SolderCam-Pro & Triad-Omni Edge AI Cluster (v5.1)
+- Triad-Omni & SolderCam Pro Edge AI Cluster
 - ⚡ Статья 49. Оптимизация до Duo-Omni: почему двух смартфонов (Xiaomi Mi 10T + Redmi Note 4) с головой хватает для локального ИИ-агента
-- re
+- sqlite3
 - FortunataPredictor
 - 1. Залп мульти-агентного роя: вскрытие механизмов UnlockTool
 - 1. Сводный аудит мульти-агентного роя
@@ -62,7 +62,7 @@
 - os
 - scripts/battery_guard_24x7.sh
 - 🛰️ Triad-Omni & Melvin: Гетерогенный Edge AI Кластер, Интеграция в Веб-Сайты и Непрерывное Обучение
-- fast_rescue_nord10.py
+- time
 - hashlib
 - ClusterNodeManager.kt
 - boot_node2.sh
@@ -72,12 +72,13 @@
 - battery_guard_24x7.sh
 - start_deck.sh
 - .updateStatus
-- argparse
+- re
+- .do_GET
 - 1. The Core Commandments
 - temp_start_brain.sh
 - omni_gateway_v4_7.py
 - start_omni_node1.sh
-- test_harness_adapter.py
+- .handle_query_stream
 - scripts/start_brain_mi10t.sh
 - bashrc_rn4.sh
 - install_duo_rn4.sh
@@ -86,7 +87,7 @@
 - BatteryDiagnosticsActivity
 - ⚡ Статья 50. Железный иммунитет от бутлупа на Redmi Note 4: ликвидация Chimera, фикс аудио в nvdata и Duo-Omni разгон
 - xiaomi_speaker_skills.py
-- xiaomi_edge_node.py
+- omni_gateway_v4_0.py
 - _HtmlTextExtractor
 - omni_fast_router_v4_9.py
 - Маршрутная карта агентов, субагентов и оркестраторов Antigravity
@@ -94,24 +95,34 @@
 - Выжимаем максимум из камеры Tecno Pova 5 без root: своя Camera2 + OpenGL ES 3.1 вместо GCam
 - chat
 - Оркестратор ручного тестирования Android-приложений (4 агента + Судья)
+- knowledge_rag.py
 - Новостной дайджест здорового человека: Учим колонку парсить VC.ru, Хабр и 4PDA и читать статьи по номерам
 - OnSeekBarChangeListener
 - Разбор Samsung Galaxy A02 (SM-A022G): почему Android 17 не взлетит и что показала диагностика Download Mode
 - `/android-qa-swarm` — Мульти-агентный QA-оркестратор для Android APK
 - ingest_docs.py
 - shutil
+- generate_app_icon.py
+- math
 - 30. Как я победила скрытый Chimera-бутлуп на Redmi Note 4: дизассемблирование adbd, RW-разметка и вечный рут в ядре
-- standards_rag_search.py
+- colab_package/prune_vocab_head.py
+- omni_mcp_server.py
 - BugRecord
 - omni_fast_router_v4_9.py
+- ._prepare_llm_context
 - train_lora_unsloth.py
+- os
 - async_omni_gateway_v4_8.py
 - .onCreate
-- shutil
-- nord_tool.py
+- build_v6_1_lyra_dataset.py
+- execute_cluster_tool
+- train_lora_unsloth.py
+- _node1_stream_completion
 - colab_package/cartridge_manager.py
-- restore_nord10_system.py
-- duo-omni-dsh-tuning/SKILL.md
+- create_colab_notebook.py
+- _kv_slot_request
+- harvest_batch3.py
+- harvest_batch5.py
 - Сабагент Apktool (`apktool-agent`)
 - Боевой оркестратор №2: Dev, UI, Cloud и Резервный ИИ (`dev-cloud-orchestrator`)
 - omni_forge_ui.py
@@ -130,7 +141,11 @@
 - Боевой оркестратор №1: Android и Edge AI (`mobile-edge-orchestrator`)
 - Боевой оркестратор №3: Реверс-Инжиниринг (`re-orchestrator`)
 - Холодный резерв №1: Наука (`science-orchestrator`)
+- harvest_visible.py
+- harvest_batch2.py
 - start_brain_mi10t_v3.sh
+- harvest_batch4.py
+- test_15oct.py
 - pathlib
 - Часть 9: Оживление тупящего Android TV на MediaTek MT7332: петля смерти Bluetooth, ловушка android:persistent и разгон в чистый native
 - web_tools.py
@@ -140,7 +155,7 @@
 - 3. Финальный чеклист и пошаговый план работ
 - .do_GET
 - 05. Питание и физика 24/7 (Triad-Omni v4.7)
-- omni_gateway_v4_6.py
+- triad_hub_ctrl.py
 - Часть 10: Китайский проектор на Rockchip RK3128: разоблачение фейковых 8 ГБ RAM, вычищение троянов, TorrServer на порту 3191, Miracast со смартфона и разгон Кинопоиска в AOT Speed Mode
 - 🔬 Инженерное руководство по Reverse Engineering Anything (REA) и декомпиляции
 - Changelog - Triad-Omni Edge AI Cluster
@@ -229,14 +244,14 @@
 ## God Nodes (most connected - your core abstractions)
 1. `MainActivity` - 77 edges
 2. `MainActivity` - 53 edges
-3. `TriadRouterHandler` - 28 edges
-4. `chat()` - 28 edges
-5. `BatteryDiagnosticsActivity` - 23 edges
-6. `parse_organizer_commands()` - 21 edges
-7. `execute_cluster_tool()` - 19 edges
-8. `web_search()` - 18 edges
-9. `init.qcom.post_boot.sh script` - 17 edges
-10. `BugTracker` - 16 edges
+3. `TriadRouterHandler` - 29 edges
+4. `TriadRouterHandler` - 28 edges
+5. `chat()` - 28 edges
+6. `BatteryDiagnosticsActivity` - 23 edges
+7. `web_search()` - 22 edges
+8. `parse_organizer_commands()` - 21 edges
+9. `execute_cluster_tool()` - 19 edges
+10. `web_search()` - 18 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `5. Интеграция в шлюз и версионирование картриджей` --references--> `execute_cluster_tool()`  [INFERRED]
@@ -245,35 +260,35 @@
   ARTICLES/03_NEWS_DIGEST_VC_HABR_4PDA.md → melvin_src/web_tools.py
 - `Реализованные патчи:` --references--> `handle_start_termux_node()`  [INFERRED]
   cluster_docs/11_LOCAL_AGENT_DIAGNOSTICS_AND_FIXES.md → scripts/omni_fast_router_v4_9.py
+- `ThermalPowerGuard, Graceful Stop & Prompt Cache` --references--> `ThermalPowerGuard`  [INFERRED]
+  .agents/skills/duo-omni-dsh-tuning/SKILL.md → scripts/triad_hub_ctrl.py
 - `1. Парсер чисел от 1 до 10 (`extract_news_count`)` --references--> `extract_news_count()`  [INFERRED]
-  ARTICLES/03_NEWS_DIGEST_VC_HABR_4PDA.md → melvin_src/web_tools.py
-- `3. Фильтрация по темам` --references--> `extract_news_topic()`  [INFERRED]
   ARTICLES/03_NEWS_DIGEST_VC_HABR_4PDA.md → melvin_src/web_tools.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (242 total, 75 thin omitted)
+## Communities (257 total, 73 thin omitted)
 
 ### Community 1 - "Any"
-Cohesion: 0.12
-Nodes (10): create_local_backup(), get_target_brain_url(), _is_stateless_session(), _kv_slot_request(), preempt_active_node1(), restore_kv_profile(), save_kv_profile(), TriadRouterHandler (+2 more)
+Cohesion: 0.14
+Nodes (9): create_local_backup(), get_local_cartridges_list(), get_target_brain_url(), handle_deploy_cartridge_to_mi10t(), _is_stateless_session(), _kv_slot_request(), restore_kv_profile(), save_kv_profile() (+1 more)
 
-### Community 2 - "colab_package/prune_vocab_head.py"
-Cohesion: 0.06
-Nodes (20): analyze_token_frequencies(), build_pruning_indices(), calculate_ram_savings(), generate_vocab_pruning_plan(), main(), prune_model_weights_torch(), simulate_pruned_head_tensors(), build_vector_index() (+12 more)
+### Community 2 - "test_harness_adapter.py"
+Cohesion: 0.18
+Nodes (7): analyze_token_frequencies(), build_pruning_indices(), calculate_ram_savings(), generate_vocab_pruning_plan(), main(), prune_model_weights_torch(), simulate_pruned_head_tensors()
 
 ### Community 3 - "organizer_engine.py"
 Cohesion: 0.07
 Nodes (39): 11. Диагностика, аудит уязвимостей и план модернизации локального агента Triad-Omni и Melvin, 1. Резюме ревизии (Answer First), 2. Диагностическая карта выявленных дефектов, 3. Архитектурные точки роста (План Карпатого), 4. Разбор стресс-тест отчета (`triad-omni-stress-test-report.md`) и патчи шлюза, Аппаратная фиксация экранов (ADB Screencap):, Дефект №1: Уязвимость псевдо-AST калькулятора (`melvin_src/smart_calc.py`), Дефект №2: Отсутствие санитарной проверки времени (`melvin_src/organizer_engine.py`) (+31 more)
 
-### Community 5 - "smart_calc.py"
-Cohesion: 0.20
-Nodes (4): parse_currency_conversion(), parse_timer_command(), parse_unit_conversion(), safe_math_eval()
+### Community 5 - "web_search"
+Cohesion: 0.09
+Nodes (25): _decode_http_bytes(), _decompress_http_bytes(), _fetch_via_jina_reader(), fetch_weather_fast(), _format_rss_date(), _github_search_with_latest(), _http_fetch_text(), _http_get_bytes() (+17 more)
 
-### Community 6 - "knowledge_manager.py"
-Cohesion: 0.22
-Nodes (5): get_article(), get_article_history(), list_articles(), rollback_article(), save_article()
+### Community 6 - "TriadRouterHandler"
+Cohesion: 0.11
+Nodes (9): _clear_session_history(), get_target_brain_url(), _is_stateless_session(), preempt_active_node1(), TriadRouterHandler, _emit_openai_sse_chunk(), _on_stream_token(), _emit_safe() (+1 more)
 
 ### Community 7 - "MainActivity"
 Cohesion: 0.07
@@ -323,10 +338,6 @@ Nodes (12): 14. Превращение Redmi Note 4 в Apple-терминал и
 Cohesion: 0.20
 Nodes (9): 1. Входная боль: пациент в коме, ребут каждые 20 секунд, 2. Грабли и фейлы: почему «простые» решения не сработали, 3. Картографируем кодовую базу с помощью Graphify, 4. Превращаем Redmi Note 4 в краевой узел (Edge Node) для Большого ИИ, 5. Итоговая шпаргалка узла и чеклист, Возможности краевого демона:, Заметка №11. Воскрешение из ребут-лупа, AST-граф кода с Graphify и превращение древнего Redmi Note 4 в краевой сенсор для Большого ИИ, Почему телефон завис на логотипе MI? (Инженерный инсайт) (+1 more)
 
-### Community 20 - "execute_cluster_tool"
-Cohesion: 0.17
-Nodes (3): verify_cartridge_passport(), execute_cluster_tool(), TestHarnessAdapter
-
 ### Community 21 - "1. Сводные отчеты мульти-агентного роя"
 Cohesion: 0.20
 Nodes (9): 1. Сводные отчеты мульти-агентного роя, 2. Диагностическая рамка: статус и физические ограничения, 3. Анатомия обхода Setup.app: почему софт из сети врет, 4. Практический алгоритм действий для владельца, Анализ iPhone 5s (A1533) через мульти-агентный рой: анатомия Activation Lock, шина DFU и границы checkm8, Эксперт 1: re-android (Аппаратный мост и архитектурный контраст), Эксперт 2: re-ios (BootROM, эксплойт checkm8 и иллюзии разблокировки), Эксперт 3: re-binary (Декомпиляция демона mobileactivationd) (+1 more)
@@ -340,8 +351,8 @@ Cohesion: 0.29
 Nodes (6): 1. «Чудо за 5 тысяч»: когда маркетологи потеряли всякий стыд, 2. Атака через ADB: снимаем лапшу с ушей ядра, 3. Где мой терабайт? Считаем физические сектора eMMC, 4. Контрольный выстрел: китайское Factory Mode с иероглифами, 5. Чеклист разоблачения: как проверить китайца за 2 минуты, Анатомия китайского обмана: как я вывела на чистую воду «Pad 7 Ultra» с фейковыми 16 ГБ ОЗУ и 1 ТБ памяти
 
 ### Community 24 - "subprocess"
-Cohesion: 0.07
-Nodes (33): run_adb(), push_file(), sh(), get_meminfo(), run_adb(), sh(), check_device(), deploy() (+25 more)
+Cohesion: 0.09
+Nodes (16): run_adb(), push_file(), sh(), run(), get_meminfo(), run_adb(), sh(), check_device() (+8 more)
 
 ### Community 25 - "triad_armv8_bench.py"
 Cohesion: 0.52
@@ -350,6 +361,10 @@ Nodes (5): get_connected_devices(), get_device_cpu_telemetry(), main(), run_cmd(
 ### Community 26 - "Единая инженерная инструкция: «Triad-Omni v4.0 (Hardware Deck Edition)»"
 Cohesion: 0.25
 Nodes (7): 1.1. Входная проблема, 1.2. Парадокс мобильной памяти LPDDR5, 1. Философия и физика проекта: почему смартфоны рвут бюджетный ПК, 2. Архитектурная матрица кластера (Режим №4 — On-Demand), 3. Пять критических механизмов живучести и интеллекта, 4. Пошаговый боевой чеклист развертывания, Единая инженерная инструкция: «Triad-Omni v4.0 (Hardware Deck Edition)»
+
+### Community 28 - "omni_fast_router_v4_9.py"
+Cohesion: 0.10
+Nodes (25): _append_session_turn(), check_node3_active(), check_node_sync(), _cleanup_expired_chats(), _connect_chat_db(), create_local_backup(), _decode_bing_url(), _decode_ddg_url() (+17 more)
 
 ### Community 30 - "Профиль авторского голоса и стиля: Practico (Редакция 2)"
 Cohesion: 0.22
@@ -367,17 +382,17 @@ Nodes (5): HOME, LD_LIBRARY_PATH, PATH, PREFIX, run_router.sh script
 Cohesion: 0.33
 Nodes (5): OMP_NUM_THREADS, OMP_WAIT_POLICY, OPENBLAS_NUM_THREADS, PROOT_TMP_DIR, start_melvin.sh script
 
-### Community 35 - "SolderCam-Pro & Triad-Omni Edge AI Cluster (v5.1)"
-Cohesion: 0.12
-Nodes (16): 1. Zero-CoT Injection (Ускорение вывода в 20 раз), 1. Настройка сетевой конфигурации, 2. Аппаратный байпас батареи (24/7 Battery Guard), 2. Запуск узлов (в Termux на смартфонах), 3. Tier-0 Fast-Path Regex (0.019 мс), 3. Доступ к Cyberdeck Web UI, 4. Поддержка Model Context Protocol (MCP 2024-11-05), SolderCam-Pro & Triad-Omni Edge AI Cluster (v5.1) (+8 more)
+### Community 35 - "Triad-Omni & SolderCam Pro Edge AI Cluster"
+Cohesion: 0.50
+Nodes (3): Triad-Omni & SolderCam Pro Edge AI Cluster, 🏗 Архитектура кластера (Duo-Omni v5.2), 🚀 Как это работает
 
 ### Community 37 - "⚡ Статья 49. Оптимизация до Duo-Omni: почему двух смартфонов (Xiaomi Mi 10T + Redmi Note 4) с головой хватает для локального ИИ-агента"
 Cohesion: 0.22
 Nodes (8): 1. Входной импульс: отсечение лишнего третьего колеса, 2. Физика кремния: почему Snapdragon 865 закрывает всё в одиночку, 3. Питание и пожаробезопасность: победа над вздутием банок, 4. Разделение обязанностей в Duo-Omni v5.2, 5. Практический чеклист перехода на 2 телефона, ⚡ Статья 49. Оптимизация до Duo-Omni: почему двух смартфонов (Xiaomi Mi 10T + Redmi Note 4) с головой хватает для локального ИИ-агента, Узел 1: Аппаратный Master Hub и Edge Deck (Redmi Note 4), Узел 2: Главный Нейромозг (Xiaomi Mi 10T 5G)
 
-### Community 38 - "re"
-Cohesion: 0.08
-Nodes (20): add_fact(), init_knowledge_db(), search_knowledge(), patch_mixer_paths(), patch_overlay_static(), analyze_text(), main(), build_fts_db() (+12 more)
+### Community 38 - "sqlite3"
+Cohesion: 0.15
+Nodes (11): build_fts_db(), create_bundle(), init_db(), parse_skill_file(), scan_roots(), run_rag_test(), search_rag(), harvest() (+3 more)
 
 ### Community 40 - "1. Залп мульти-агентного роя: вскрытие механизмов UnlockTool"
 Cohesion: 0.20
@@ -400,11 +415,11 @@ Cohesion: 0.08
 Nodes (10): BurstProcessor, CameraGlRenderer, ColorProfile, CINE_TEAL_ORANGE, HASSELBLAD_NATURAL, KODAK_PORTRA, LEICA_CLASSIC, LEICA_MONOCHROM (+2 more)
 
 ### Community 53 - "random"
-Cohesion: 0.13
-Nodes (14): chat(), check_quips(), check_thermal_guard(), save_memory(), search_relevant_memories(), should_rick_burp(), check_popular_science(), check_user_identity() (+6 more)
+Cohesion: 0.09
+Nodes (18): chat(), check_quips(), check_thermal_guard(), save_memory(), search_relevant_memories(), should_rick_burp(), check_popular_science(), check_user_identity() (+10 more)
 
 ### Community 54 - "build_hub_apk.py"
-Cohesion: 0.15
+Cohesion: 0.13
 Nodes (5): build_signed_apk(), generate_signing_credentials(), patch_activity_main_layout(), patch_dex_bytes(), patch_resources_arsc()
 
 ### Community 55 - "Triad-Omni Gateway Architecture"
@@ -412,8 +427,8 @@ Cohesion: 0.50
 Nodes (3): Active Implementation (v5.1), Archived Prototypes, Triad-Omni Gateway Architecture
 
 ### Community 56 - "os"
-Cohesion: 0.10
-Nodes (11): download_loop(), main(), dump_partition(), get_device_sha256_and_size(), get_file_sha256(), main(), run_cmd(), run() (+3 more)
+Cohesion: 0.15
+Nodes (5): dump_partition(), get_device_sha256_and_size(), get_file_sha256(), main(), run_cmd()
 
 ### Community 57 - "scripts/battery_guard_24x7.sh"
 Cohesion: 0.67
@@ -422,6 +437,10 @@ Nodes (3): HOME, set_charging(), battery_guard_24x7.sh script
 ### Community 58 - "🛰️ Triad-Omni & Melvin: Гетерогенный Edge AI Кластер, Интеграция в Веб-Сайты и Непрерывное Обучение"
 Cohesion: 0.12
 Nodes (15): 1. Концепция и Философия Проекта (Answer First), 2.1. Концепция двух голосов (Dual-Voice Architecture), 2.2. Генерация семантической микроразметки (Schema.org & GEO), 2. Архитектура внедрения агента в веб-проекты («Точка Плавления»), 3.1. Структура собираемых данных, 3.2. Автоматический ОТК-скоринг датасета, 3. Непрерывное обучение: Что нейросети должны собирать в продакшене, 4.1. Пайка, сплавы и химия монтажа (+7 more)
+
+### Community 59 - "time"
+Cohesion: 0.14
+Nodes (8): download_loop(), main(), main(), run(), adb_shell(), main(), restore_critical(), run()
 
 ### Community 60 - "hashlib"
 Cohesion: 0.16
@@ -435,9 +454,13 @@ Nodes (25): 1. Структура стандартов в экосистеме �
 Cohesion: 0.18
 Nodes (10): CLUSTER_MODE, HOME, LD_LIBRARY_PATH, NODE_ID, PATH, PORT, PREFIX, PYTHONUNBUFFERED (+2 more)
 
-### Community 70 - "argparse"
-Cohesion: 0.28
-Nodes (3): main(), parse_args(), run_canary_tests()
+### Community 70 - "re"
+Cohesion: 0.13
+Nodes (5): patch_mixer_paths(), patch_overlay_static(), analyze_text(), main(), main()
+
+### Community 71 - ".do_GET"
+Cohesion: 0.13
+Nodes (15): detect_local_node_id(), find_adb_executable(), get_adb_devices_status(), get_cluster_status_sync(), get_device_identity(), get_local_cartridges_list(), handle_autostart_cluster(), handle_check_drivers() (+7 more)
 
 ### Community 72 - "1. The Core Commandments"
 Cohesion: 0.15
@@ -451,9 +474,9 @@ Nodes (5): HOME, LD_LIBRARY_PATH, PATH, PREFIX, temp_start_brain.sh script
 Cohesion: 0.10
 Nodes (21): add_log(), anthropic_to_oai(), cosine_sim(), db_exec(), db_query(), dynamic_detect_domain(), escalate(), fetch_active_skills() (+13 more)
 
-### Community 76 - "test_harness_adapter.py"
+### Community 76 - ".handle_query_stream"
 Cohesion: 0.16
-Nodes (6): build_node1_payload(), _render(), _est_tokens(), evaluate_complexity(), handle_tier0(), _strip_thinking_prefix()
+Nodes (7): _append_session_turn(), _render(), _log_trajectory(), preempt_active_node1(), _strip_thinking_prefix(), _emit_safe(), finalize()
 
 ### Community 77 - "scripts/start_brain_mi10t.sh"
 Cohesion: 0.25
@@ -471,13 +494,13 @@ Nodes (5): 1. Предыстория: как Google Play Services хоронил
 Cohesion: 0.32
 Nodes (3): adjust_system_volume(), parse_sleep_timer(), parse_xiaomi_speaker_commands()
 
-### Community 87 - "xiaomi_edge_node.py"
-Cohesion: 0.30
-Nodes (7): EdgeRequestHandler, execute_local_tool(), get_battery_telemetry(), get_cpu_thermal(), get_ram_info(), get_uptime(), route_intent()
+### Community 87 - "omni_gateway_v4_0.py"
+Cohesion: 0.07
+Nodes (24): add_log(), detect_domain(), get_kb_context(), get_local_telemetry(), http_json(), MasterGatewayHandler, telemetry_watchdog_thread(), web_search_ddg() (+16 more)
 
 ### Community 89 - "omni_fast_router_v4_9.py"
 Cohesion: 0.08
-Nodes (27): _decode_bing_url(), _decode_ddg_url(), _decode_http_bytes(), _decompress_http_bytes(), _fetch_via_jina_reader(), fetch_weather_fast(), _github_search_with_latest(), _http_fetch_text() (+19 more)
+Nodes (28): _decode_bing_url(), _decode_ddg_url(), _decode_http_bytes(), _decompress_http_bytes(), _fetch_via_jina_reader(), fetch_weather_fast(), _format_rss_date(), _github_search_with_latest() (+20 more)
 
 ### Community 92 - "Маршрутная карта агентов, субагентов и оркестраторов Antigravity"
 Cohesion: 0.29
@@ -492,16 +515,20 @@ Cohesion: 0.33
 Nodes (5): 1. Почему GCam на Tecno Pova 5 не взлетает, 2. Архитектура PovaCam: фото, видео 40 Мбит/с и GPU-шейдеры, 3. Грабли, которые мы поймали на реальном железе, 4. Ускорение постобработки и финальный интерфейс, Выжимаем максимум из камеры Tecno Pova 5 без root: своя Camera2 + OpenGL ES 3.1 вместо GCam
 
 ### Community 95 - "chat"
-Cohesion: 0.10
-Nodes (17): api_tts(), check_fast_tools(), _extract_top_paragraphs(), fetch_url_jina(), get_burp_audio(), get_live_weather(), get_persona(), get_sound_clip() (+9 more)
+Cohesion: 0.12
+Nodes (13): api_tts(), _extract_top_paragraphs(), fetch_url_jina(), get_burp_audio(), get_persona(), get_sound_clip(), health(), index() (+5 more)
 
 ### Community 96 - "Оркестратор ручного тестирования Android-приложений (4 агента + Судья)"
 Cohesion: 0.50
 Nodes (3): Оркестратор ручного тестирования Android-приложений (4 агента + Судья), Протокол запуска, Состав роя
 
+### Community 97 - "knowledge_rag.py"
+Cohesion: 0.25
+Nodes (5): init_db(), save_web_fact_to_rag(), add_fact(), init_knowledge_db(), search_knowledge()
+
 ### Community 98 - "Новостной дайджест здорового человека: Учим колонку парсить VC.ru, Хабр и 4PDA и читать статьи по номерам"
-Cohesion: 0.18
-Nodes (10): 1. Парсер чисел от 1 до 10 (`extract_news_count`), 2. Поддержка топ-изданий Рунета, 3. Фильтрация по темам, 4. Двухшаговый кэш и чтение подробностей, Акт 1: Вскрытие трупа — почему регулярка подавилась цифрой 3, Акт 2: Проектируем новостной движок заново, Акт 3: Наводим красоту — таймстемпы и чистый интерфейс, Новостной дайджест здорового человека: Учим колонку парсить VC.ru, Хабр и 4PDA и читать статьи по номерам (+2 more)
+Cohesion: 0.33
+Nodes (5): Акт 1: Вскрытие трупа — почему регулярка подавилась цифрой 3, Акт 3: Наводим красоту — таймстемпы и чистый интерфейс, Новостной дайджест здорового человека: Учим колонку парсить VC.ru, Хабр и 4PDA и читать статьи по номерам, Пролог: «Мелвин, расскажи 5 новостей на vc.ru... А теперь про 3 подробнее!», Эпилог: Что получилось в сухом остатке
 
 ### Community 104 - "Разбор Samsung Galaxy A02 (SM-A022G): почему Android 17 не взлетит и что показала диагностика Download Mode"
 Cohesion: 0.29
@@ -516,44 +543,84 @@ Cohesion: 0.33
 Nodes (4): clean_html(), extract_text_from_pdf(), main(), process_file()
 
 ### Community 109 - "shutil"
+Cohesion: 0.18
+Nodes (8): copy_tree_filtered(), main(), parse_args(), generate_frida_hook(), inspect_apk(), inspect_ipa(), main(), query_awesome_rea()
+
+### Community 110 - "generate_app_icon.py"
+Cohesion: 0.28
+Nodes (3): draw_squircle(), generate_master_icon(), main()
+
+### Community 111 - "math"
 Cohesion: 0.17
-Nodes (7): patch_boot(), generate_frida_hook(), inspect_apk(), inspect_ipa(), main(), query_awesome_rea(), read_gguf_kv()
+Nodes (6): build_vector_index(), main(), tokenize(), main(), StandardsRAG, tokenize()
 
 ### Community 112 - "30. Как я победила скрытый Chimera-бутлуп на Redmi Note 4: дизассемблирование adbd, RW-разметка и вечный рут в ядре"
 Cohesion: 0.20
 Nodes (9): 1. Пациент снова на столе: симптомы и анатомия скрытого бутлупа, 2. Разбор граблей: почему Android 6 сходит с ума от Google Play Services, 30. Как я победила скрытый Chimera-бутлуп на Redmi Note 4: дизассемблирование adbd, RW-разметка и вечный рут в ядре, 3. Хирургия: как получить вечный root и разблокировать запись в /system, 4. Прошивка и триумфальный запуск, 5. Итог: почему этот бутлуп больше никогда не повторится, Шаг 1. Перемонтирование /system в RW на уровне fstab, Шаг 2. Дизассемблирование adbd и отсечение сброса привилегий (+1 more)
 
-### Community 113 - "standards_rag_search.py"
-Cohesion: 0.36
-Nodes (3): main(), StandardsRAG, tokenize()
+### Community 113 - "colab_package/prune_vocab_head.py"
+Cohesion: 0.20
+Nodes (7): analyze_token_frequencies(), build_pruning_indices(), calculate_ram_savings(), generate_vocab_pruning_plan(), main(), prune_model_weights_torch(), simulate_pruned_head_tensors()
+
+### Community 114 - "omni_mcp_server.py"
+Cohesion: 0.38
+Nodes (3): call_hub(), main(), run_graphify()
 
 ### Community 116 - "omni_fast_router_v4_9.py"
 Cohesion: 0.10
-Nodes (25): _append_session_turn(), check_node3_active(), check_node_sync(), _cleanup_expired_chats(), _clear_session_history(), _connect_chat_db(), _delete_chat(), find_live_node2_url() (+17 more)
+Nodes (26): build_node1_payload(), check_node3_active(), check_node_sync(), _cleanup_expired_chats(), _clear_session_history(), _connect_chat_db(), _delete_chat(), _est_tokens() (+18 more)
+
+### Community 117 - "._prepare_llm_context"
+Cohesion: 0.17
+Nodes (6): build_node1_payload(), _render(), _est_tokens(), evaluate_complexity(), _normalize_search_typos(), _strip_thinking_prefix()
 
 ### Community 118 - "train_lora_unsloth.py"
 Cohesion: 0.20
 Nodes (9): 1. Иллюзия всесилия: когда маркетинг мобильного ИИ сталкивается с кремнием, 2. Аппаратный бенчмарк: замеры скорости и латентности, 3. Анатомия галлюцинации: как 3B-модель «расплавила» олово при 61°C, 4. Ловушка скрытых рассуждений (CoT Loop) на NODE-1, 5. Где локальный агент необходим, а где он переоценен, 6. Итоговая каскадная архитектура Triad-Omni, Где локальный агент незаменим и работает идеально:, Где локальный агент переоценен и опасен: (+1 more)
 
+### Community 119 - "os"
+Cohesion: 0.16
+Nodes (7): get_control_status(), read_word(), write_word(), get_nord_device(), su(), patch_boot(), read_gguf_kv()
+
 ### Community 120 - "async_omni_gateway_v4_8.py"
 Cohesion: 0.20
 Nodes (3): handle_anthropic_messages(), handle_chat(), init_db()
 
-### Community 124 - "shutil"
-Cohesion: 0.21
-Nodes (6): copy_tree_filtered(), main(), parse_args(), build_dataset(), _load_jsonl(), _norm_key()
+### Community 124 - "build_v6_1_lyra_dataset.py"
+Cohesion: 0.53
+Nodes (3): build_dataset(), _load_jsonl(), _norm_key()
+
+### Community 125 - "execute_cluster_tool"
+Cohesion: 0.25
+Nodes (5): execute_cluster_tool(), get_kb_path(), _is_safe_public_url(), save_knowledge(), search_knowledge()
+
+### Community 126 - "train_lora_unsloth.py"
+Cohesion: 0.28
+Nodes (3): main(), parse_args(), run_canary_tests()
+
+### Community 127 - "_node1_stream_completion"
+Cohesion: 0.33
+Nodes (4): _node1_stream_completion(), reader_worker(), _collect_node1_stream(), _worker()
 
 ### Community 128 - "colab_package/cartridge_manager.py"
 Cohesion: 0.16
 Nodes (9): activate_version(), compute_sha256(), get_active_cartridge(), get_storage_stats(), list_cartridges(), prune_cartridge_cache(), set_active_cartridge(), unpack_and_install_cartridge() (+1 more)
 
-### Community 129 - "restore_nord10_system.py"
-Cohesion: 0.60
-Nodes (4): adb_shell(), main(), restore_critical(), run()
+### Community 129 - "create_colab_notebook.py"
+Cohesion: 0.43
+Nodes (3): main(), get_notebook_dict(), main()
 
-### Community 132 - "duo-omni-dsh-tuning/SKILL.md"
-Cohesion: 0.50
-Nodes (3): Mi 10T (`apollo`, SD865) Thermal, CPU & Quantization Rules, Redmi Note 4 (`nikel`, Android 6/7) ADB/Termux Rule, Triad-Omni Full Hub UI (Mi 10T `:8088` + `:8080`)
+### Community 130 - "_kv_slot_request"
+Cohesion: 0.33
+Nodes (3): _kv_slot_request(), restore_kv_profile(), save_kv_profile()
+
+### Community 131 - "harvest_batch3.py"
+Cohesion: 0.83
+Nodes (3): adb_shell(), grab_draw(), screencap()
+
+### Community 132 - "harvest_batch5.py"
+Cohesion: 0.83
+Nodes (3): adb_shell(), grab_draw(), screencap()
 
 ### Community 134 - "Сабагент Apktool (`apktool-agent`)"
 Cohesion: 0.50
@@ -564,8 +631,8 @@ Cohesion: 0.50
 Nodes (3): Боевой оркестратор №2: Dev, UI, Cloud и Резервный ИИ (`dev-cloud-orchestrator`), Где лежат твои ресурсы, Правила работы
 
 ### Community 136 - "omni_forge_ui.py"
-Cohesion: 0.05
-Nodes (32): add_log(), detect_domain(), get_kb_context(), get_local_telemetry(), http_json(), MasterGatewayHandler, telemetry_watchdog_thread(), web_search_ddg() (+24 more)
+Cohesion: 0.06
+Nodes (29): find_local_cloud_folders(), get_yandex_public_download_url(), load_cloud_config(), save_cloud_config(), sync_all_to_cloud(), upload_file_to_yandex_disk(), get_article(), get_article_history() (+21 more)
 
 ### Community 137 - "Sony Xperia XA2 (H4113): бэкап 17 разделов, грабли `xboot` и прошивка на Android 17"
 Cohesion: 0.25
@@ -585,7 +652,7 @@ Nodes (3): Где лежат твои ресурсы, Правило работ�
 
 ### Community 141 - "json"
 Cohesion: 0.10
-Nodes (12): build(), _normalize_sample(), generate_harness_dataset(), main(), main(), main(), main(), generate_article_schema() (+4 more)
+Nodes (12): generate_harness_dataset(), main(), build(), _normalize_sample(), generate_harness_dataset(), main(), main(), generate_article_schema() (+4 more)
 
 ### Community 142 - "Боевой оркестратор №1: Android и Edge AI (`mobile-edge-orchestrator`)"
 Cohesion: 0.50
@@ -627,41 +694,57 @@ Nodes (3): Боевой оркестратор №3: Реверс-Инжинир
 Cohesion: 0.50
 Nodes (3): Где лежат твои ресурсы, Правило работы, Холодный резерв №1: Наука (`science-orchestrator`)
 
+### Community 152 - "harvest_visible.py"
+Cohesion: 0.83
+Nodes (3): adb_shell(), grab_draw(), screencap()
+
+### Community 153 - "harvest_batch2.py"
+Cohesion: 0.83
+Nodes (3): adb_shell(), grab_draw(), screencap()
+
+### Community 155 - "harvest_batch4.py"
+Cohesion: 0.83
+Nodes (3): adb_shell(), grab_draw(), screencap()
+
+### Community 156 - "test_15oct.py"
+Cohesion: 0.83
+Nodes (3): adb_shell(), grab_15oct(), screencap()
+
 ### Community 260 - "Часть 9: Оживление тупящего Android TV на MediaTek MT7332: петля смерти Bluetooth, ловушка android:persistent и разгон в чистый native"
 Cohesion: 0.11
 Nodes (18): 10. Замена тупого браузера на TV Bro, 11. Грабли №4: «Плеер не поддерживает такой формат» — ликвидация стокового com.kgzn.media и внедрение Nova Video Player, 12. Грабли №5: Зависание видео в Lampa — почему Go-рантайм TorrServer раздулся до 520 МБ и как его укротил GOMEMLIMIT, 13. Грабли №6: «В торрентах снова пусто» — детектив с JacRed в блэклисте Lampa и спасительный локальный Rutor, 14. Итоговая шпаргалка инженера, 1. Вскрытие пациента: 1.4 ГБ памяти на грани инфаркта, 2. Грабли №1: Ловушка `android:persistent="true"` — почему `pm disable` не убивает мусор, 3. Грабли №2: Петля смерти Bluetooth — как 2.4G свисток уронил Bluetooth HAL (+10 more)
 
 ### Community 289 - "web_tools.py"
-Cohesion: 0.11
-Nodes (15): clean_rss_text(), extract_news_count(), extract_news_topic(), get_currency_dict(), get_currency_rates(), get_current_datetime_fact(), get_live_news(), get_live_weather() (+7 more)
+Cohesion: 0.09
+Nodes (20): 1. Парсер чисел от 1 до 10 (`extract_news_count`), 2. Поддержка топ-изданий Рунета, 3. Фильтрация по темам, 4. Двухшаговый кэш и чтение подробностей, Акт 2: Проектируем новостной движок заново, clean_rss_text(), extract_news_count(), extract_news_topic() (+12 more)
 
 ### Community 305 - "scripts/cartridge_manager.py"
-Cohesion: 0.18
-Nodes (8): activate_version(), compute_sha256(), get_active_cartridge(), get_storage_stats(), list_cartridges(), prune_cartridge_cache(), set_active_cartridge(), unpack_and_install_cartridge()
+Cohesion: 0.14
+Nodes (9): activate_version(), compute_sha256(), get_active_cartridge(), get_storage_stats(), list_cartridges(), prune_cartridge_cache(), set_active_cartridge(), unpack_and_install_cartridge() (+1 more)
 
 ### Community 383 - "Статья 20: «Triad-Omni v4.5» — Как я собрала мобильный ИИ-кластер из доноров с Авито и почему он рвет видеокарты за 50 тысяч"
 Cohesion: 0.10
 Nodes (19): 1. Speculative Decoding в llama.cpp (актуальный синтаксис 2026), 1. Входная проблема: Цены на видеокарты пробили потолок, а старые телефоны валяются без дела, 1. Единый установщик через USB (`setup_cluster.bat`), 2. Авто-поиск узлов (mDNS / UDP Broadcast), 2. Квантование KV-кэша: почему НЕЛЬЗЯ жать V-кэш в `q4_0`, 2. Физика железа: Почему нельзя просто «склеить» телефоны в одну модель 70B, 3. Асинхронный шлюз на `aiohttp` вместо блокирующего `ThreadingHTTPServer`, 3. Грабли и фейлы: Что пошло не так при сборке первой версии (+11 more)
 
 ### Community 408 - "phone_tools.py"
-Cohesion: 0.20
-Nodes (6): dispatch_tool(), get_battery(), get_hardware_status(), search_memory(), set_torch(), toggle_torch()
+Cohesion: 0.18
+Nodes (8): check_fast_tools(), get_live_weather(), dispatch_tool(), get_battery(), get_hardware_status(), search_memory(), set_torch(), toggle_torch()
 
 ### Community 414 - "3. Финальный чеклист и пошаговый план работ"
 Cohesion: 0.15
 Nodes (12): 1. Железный аудит: почему Helio X20 умрёт от тензоров, 2. Матрица скилов и MCP: что где живёт и как связано, 3. Финальный чеклист и пошаговый план работ, Введение: Соблазн впихнуть невпихуемое, Инженерный вывод №1:, Разбор конкретных компонентов:, Часть 6: Архитектурный вердикт по Helio X20 и интеграция скилов: почему Redmi Note 4 не должен считать тензоры, как связаны MCP, Awesome-REA и Graphify, и пошаговый план кластера, Что происходит при попытке запустить модели разного веса: (+4 more)
 
 ### Community 491 - ".do_GET"
-Cohesion: 0.17
-Nodes (11): detect_local_node_id(), find_adb_executable(), get_adb_devices_status(), get_device_identity(), get_local_cartridges_list(), handle_autostart_cluster(), handle_check_drivers(), handle_deploy_cartridge_to_mi10t() (+3 more)
+Cohesion: 0.19
+Nodes (9): detect_local_node_id(), find_adb_executable(), get_adb_devices_status(), get_device_identity(), handle_autostart_cluster(), handle_check_drivers(), handle_restart_termux_node(), handle_start_termux_node() (+1 more)
 
 ### Community 506 - "05. Питание и физика 24/7 (Triad-Omni v4.7)"
 Cohesion: 0.13
 Nodes (14): 05. Питание и физика 24/7 (Triad-Omni v4.7), 10. Чек-лист приёмки питания, 1. Почему один XL4015 на три платы — отказ, 2.1. Защита BMS срабатывает как предохранитель от ИИ, 2.2. Подвижник buck = 12 В на PMIC, 2.3. USB при живой шине = обратный ток в buck, 2. Три независимых механизма убийства плат и их лечение, 3. Схема (на каждую плату — одинаковая) (+6 more)
 
-### Community 511 - "omni_gateway_v4_6.py"
-Cohesion: 0.07
-Nodes (23): add_log(), cosine_sim(), FastOmniHandler, fetch_active_skills(), filter_mcp_tools(), get_db(), get_embedding(), http_json() (+15 more)
+### Community 511 - "triad_hub_ctrl.py"
+Cohesion: 0.13
+Nodes (15): Mi 10T (`apollo`, SD865) Thermal, CPU & Quantization Rules, Redmi Note 4 (`nikel`, Android 6/7) ADB/Termux Rule, ThermalPowerGuard, Graceful Stop & Prompt Cache, Triad-Omni Full Hub UI (Mi 10T `:8088` + `:8080`), get_llama_cmdline(), get_llama_status(), get_memory(), get_models() (+7 more)
 
 ### Community 521 - "Часть 10: Китайский проектор на Rockchip RK3128: разоблачение фейковых 8 ГБ RAM, вычищение троянов, TorrServer на порту 3191, Miracast со смартфона и разгон Кинопоиска в AOT Speed Mode"
 Cohesion: 0.06
@@ -924,24 +1007,24 @@ Cohesion: 0.10
 Nodes (16): node_telemetry.sh script, node_telemetry_test.sh script, LD_LIBRARY_PATH, LLAMA, PATH, PORT, SECONDARY_PORT, omni_env.sh script (+8 more)
 
 ## Knowledge Gaps
-- **129 isolated node(s):** `LD_LIBRARY_PATH`, `GGML_OPENMP`, `HOME`, `LD_LIBRARY_PATH`, `OMP_NUM_THREADS` (+124 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1328 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **75 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **129 isolated node(s):** `GGML_OPENMP`, `HOME`, `LD_LIBRARY_PATH`, `OMP_NUM_THREADS`, `PATH` (+124 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1376 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **73 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **What connects `LD_LIBRARY_PATH`, `GGML_OPENMP`, `HOME` to the rest of the system?**
+- **Why does `TriadRouterHandler` connect `TriadRouterHandler` to `web_search`, `omni_fast_router_v4_9.py`, `._prepare_llm_context`, `.do_GET`?**
+  _High betweenness centrality (0.012) - this node is a cross-community bridge._
+- **What connects `GGML_OPENMP`, `HOME`, `LD_LIBRARY_PATH` to the rest of the system?**
   _129 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `povacam/pro/MainActivity.kt` be split into smaller, more focused modules?**
   _Cohesion score 0.041474654377880185 - nodes in this community are weakly interconnected._
 - **Should `Any` be split into smaller, more focused modules?**
-  _Cohesion score 0.11707317073170732 - nodes in this community are weakly interconnected._
-- **Should `colab_package/prune_vocab_head.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.061683599419448475 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.1443850267379679 - nodes in this community are weakly interconnected._
 - **Should `organizer_engine.py` be split into smaller, more focused modules?**
   _Cohesion score 0.06531986531986532 - nodes in this community are weakly interconnected._
-- **Should `MainActivity` be split into smaller, more focused modules?**
-  _Cohesion score 0.06696428571428571 - nodes in this community are weakly interconnected._
-- **Should `Как я оживила кирпич Xiaomi Redmi Note 4 (MTK Nikel): Пошаговый гайд от первого лица без воды и магии` be split into smaller, more focused modules?**
-  _Cohesion score 0.09523809523809523 - nodes in this community are weakly interconnected._
+- **Should `web_search` be split into smaller, more focused modules?**
+  _Cohesion score 0.08943089430894309 - nodes in this community are weakly interconnected._
+- **Should `TriadRouterHandler` be split into smaller, more focused modules?**
+  _Cohesion score 0.10796221322537113 - nodes in this community are weakly interconnected._
